@@ -836,3 +836,12 @@ h1,h2,h3,h4{font-family:var(--font);letter-spacing:-.015em}
 .report h2{text-transform:none;letter-spacing:0}
 .hero .row{flex-wrap:wrap}
 @media(max-width:560px){.hero .row .btn{flex:1 1 100%;justify-content:center}}
+
+/* ============================ Cảnh báo ảnh lạ (specs/002-ood-warning) ============================ */
+.ood-warn{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:11px 13px;border-radius:10px;border:1px solid var(--border);border-left:3px solid var(--amber,#F5A524);background:var(--warn-soft);color:var(--text)}
+.ood-warn>svg{flex:none;width:20px;height:20px;color:var(--warn);margin-top:1px}
+.ood-warn b{display:block;font-size:13.5px;color:var(--warn)}
+.ood-warn p{margin:3px 0 4px;font-size:12.5px;line-height:1.5;color:var(--text)}
+.ood-warn small{font-size:11.5px;color:var(--text-2)}
+.ood-warn.out{border-left-width:5px}
+@media print{.report .ood-p{border:1px solid #d97706;background:#fff7e6;padding:6px 8px;margin:10px 0}}

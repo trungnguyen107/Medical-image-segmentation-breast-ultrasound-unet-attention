@@ -28,7 +28,7 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 
 - [x] T011 [US1] `ood.input_check`, `ood.ledoit_wolf`, `ood.fit_reference`, `ood.load_reference`, `ood.assess` trong `ood.py` (FR-31, FR-33, FR-34, FR-35)
 - [x] T012 [US1] `decode_upload` ghi tỉ lệ điểm ảnh màu; `infer` lấy đặc trưng tầng đáy của lượt đầu; `/api/segment` trả `ood` trong `app.py` (FR-31)
-- [ ] T013 [US1] Khung cảnh báo cạnh mức tin cậy và trên phiếu kết quả trong `static/app.js`, `static/style.css` (FR-32)
+- [x] T013 [US1] Khung cảnh báo cạnh mức tin cậy và trên phiếu kết quả trong `static/app.js`, `static/style.css` (FR-32)
 
 **Điểm dừng**: T005–T009 xanh; câu chuyện 1 dùng được độc lập.
 
@@ -44,7 +44,7 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 
 ## Giai đoạn 6: Đánh giá và hoàn thiện
 
-- [ ] T017 `ood_eval.py` đo SC-01…SC-04, ghi `results/ood_results.json`
+- [x] T017 `ood_eval.py` đo SC-01…SC-04, ghi `results/ood_results.json`
 - [ ] T018 Chạy `python tools/spec_check.py --write`, sửa mọi lỗi; cập nhật README, SRS (FR-31…FR-36), báo cáo, slide
 - [ ] T019 Đổi trạng thái spec sang "Đã triển khai"
 

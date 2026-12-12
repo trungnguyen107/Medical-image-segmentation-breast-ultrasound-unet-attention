@@ -138,6 +138,26 @@ Chạy lại: `python fetch_data.py` (hoặc `--mirror`), giải nén BUSI vào 
 
 Giao thức khác nhau (đồ án lọc ảnh trùng, không tính ảnh bình thường vào Dice), nên chỉ so được về độ lớn. Chi tiết, nguồn và danh sách đề tài tương tự trên GitHub: trang **Đối chiếu nghiên cứu** trên web hoặc `results/related.json`.
 
+## Phát triển hướng đặc tả (Spec-Driven Development) và cảnh báo ảnh lạ
+
+Từ 12/2026 dự án theo quy trình của [GitHub Spec Kit](https://github.com/github/spec-kit): hiến chương → đặc tả → làm rõ → kế hoạch → nhiệm vụ → kiểm tra chéo → viết mã. Chi tiết: [`specs/README.md`](specs/README.md).
+
+- [`.specify/memory/constitution.md`](.specify/memory/constitution.md): 7 nguyên tắc bất biến (đặc tả là nguồn sự thật, kiểm thử trước, trung thực khoa học, offline, an toàn, nhẹ, tái lập).
+- [`specs/001-sonoseg-core`](specs/001-sonoseg-core/spec.md): FR-01…FR-30 của SRS viết lại theo cú pháp EARS. Lần chạy `tools/spec_check.py` đầu tiên tìm ra 4 yêu cầu chưa có kiểm thử (FR-04, FR-25, FR-27, FR-28); đã bổ sung.
+- [`specs/002-ood-warning`](specs/002-ood-warning/spec.md): tính năng đầu tiên làm trọn quy trình – **cảnh báo khi ảnh đầu vào khác xa dữ liệu mô hình đã học**. Lịch sử git giữ đúng thứ tự đặc tả → kế hoạch → kiểm thử đỏ → mã.
+- `python tools/spec_check.py --write` đối chiếu 36 yêu cầu với ca kiểm thử, sinh [`specs/traceability.md`](specs/traceability.md).
+
+Kết quả cảnh báo ảnh lạ với M4-MIX (`python ood_eval.py` → `results/ood_results.json`):
+
+| Tiêu chí | Mục tiêu | Kết quả |
+|---|---|---|
+| SC-01 Báo nhầm trên 233 ảnh thật chưa dùng hiệu chỉnh | ≤ 5% | 2,1% (STU – bệnh viện khác: 4,8%) |
+| SC-02 Ảnh không phải siêu âm bị gắn "lạ" (46 ảnh tự nhiên, 10 ảnh nhiễu, 5 ảnh đồng màu) | ≥ 95% | 100% |
+| SC-03 Thời gian thêm mỗi ảnh (p95) | ≤ 5 ms | 1,3 ms |
+| SC-04 Dice ảnh bị gắn cờ so với không bị gắn cờ | thấp hơn | 0,801 so với 0,848 |
+
+Ảnh xoay 90° (Dice 0,457) bị gắn "lạ" 94%; ảnh đảo sáng tối (Dice 0,069) bị gắn cờ 82%. Hạn chế: thống kê tham chiếu chỉ có 223 ảnh; đây là tín hiệu hỗ trợ, không thay thế việc xem ảnh.
+
 ## Chạy nhanh
 
 ```bash
@@ -211,7 +231,9 @@ python -m pytest -q tests                  # kiểm thử API, chỉ số, bộ 
 | `app.py`, `templates/`, `static/` | Máy chủ Flask và giao diện một trang (biểu đồ SVG tự viết) |
 | `db.py`, `dataset_tools.py`, `manage.py`, `trainer.py` | CSDL SQLite, nhập dữ liệu, huấn luyện nền |
 | `real_data.py` | Nhập ảnh siêu âm thật: loại trùng, chia theo bệnh nhân, giấy phép, theo dõi tiến độ 10.000 ảnh |
-| `weights/final/` | M1–M4 (huấn luyện trên ảnh mô phỏng) |
+| `ood.py`, `ood_eval.py` | Cảnh báo ảnh lạ: dựng thống kê tham chiếu (`python ood.py build`), đo SC-01…SC-04 |
+| `.specify/`, `specs/`, `tools/spec_check.py` | Hiến chương, đặc tả theo Spec Kit, công cụ đối chiếu yêu cầu ↔ kiểm thử |
+| `weights/final/` | M1–M4 (huấn luyện trên ảnh mô phỏng) và tệp thống kê ảnh lạ `*.ood.npz` |
 | `weights/ablation/` | 5 biến thể ablation (A3, A4, D1–D3) |
 | `weights/real/` | M4-MIX (3 bộ ảnh thật, khuyến nghị), M4-BUSI, M4-STU |
 | `data/sample/` | 420 ảnh mô phỏng kèm mặt nạ |

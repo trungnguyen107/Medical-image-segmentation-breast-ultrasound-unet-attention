@@ -2,7 +2,7 @@
 
 Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 
-36 yêu cầu: 26 có ca kiểm thử tự động, 5 kiểm tra thủ công, 5 chưa có. Lỗi: 5. Cảnh báo: 0.
+36 yêu cầu: 32 có ca kiểm thử tự động, 4 kiểm tra thủ công, 0 chưa có. Lỗi: 0. Cảnh báo: 0.
 
 | Yêu cầu | Đặc tả | Ưu tiên | Ca kiểm thử | Nhiệm vụ |
 | --- | --- | --- | --- | --- |
@@ -36,24 +36,16 @@ Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 | FR-28 | 001-sonoseg-core | TB | `test_api.py::test_related_work_page_data` |  |
 | FR-29 | 001-sonoseg-core | Thấp | thủ công: mở trang Mô hình & phương pháp, xem đủ bốn mô hình và sơ đồ luồng xử lý. |  |
 | FR-30 | 001-sonoseg-core | TB | thủ công: chụp màn hình Playwright ở 390 và 1600 điểm ảnh, sáng và tối; không có thanh cuộn ngang. |  |
-| FR-31 | 002-ood-warning | Cao | **thiếu** | T006, T007, T011, T012, T018 |
-| FR-32 | 002-ood-warning | Cao | thủ công: phân đoạn một ảnh chụp màu trên trang Phân đoạn, thấy khung cảnh báo màu hổ phách cạnh mức tin cậy và trên phiếu kết quả. | T006, T013 |
-| FR-33 | 002-ood-warning | Cao | **thiếu** | T005, T008, T011 |
-| FR-34 | 002-ood-warning | TB | **thiếu** | T004, T009, T011 |
-| FR-35 | 002-ood-warning | TB | **thiếu** | T003, T004, T011, T015 |
-| FR-36 | 002-ood-warning | TB | **thiếu** | T010, T014, T018 |
+| FR-31 | 002-ood-warning | Cao | `test_api.py::test_ood_noise_is_out`<br>`test_api.py::test_ood_unseen_synthetic_is_not_out` | T006, T007, T011, T012, T018 |
+| FR-32 | 002-ood-warning | Cao | `test_api.py::test_ood_noise_is_out` | T006, T013 |
+| FR-33 | 002-ood-warning | Cao | `test_api.py::test_ood_color_photo_without_reference`<br>`test_ood.py::test_input_check_rules`<br>`test_ood.py::test_color_fraction_of_bgr_images` | T005, T008, T011 |
+| FR-34 | 002-ood-warning | TB | `test_api.py::test_ood_unknown_without_reference_still_segments`<br>`test_ood.py::test_fit_save_read_reference` | T004, T009, T011 |
+| FR-35 | 002-ood-warning | TB | `test_ood.py::test_ledoit_wolf_matches_sklearn_and_is_positive_definite`<br>`test_ood.py::test_fit_save_read_reference` | T003, T004, T011, T015 |
+| FR-36 | 002-ood-warning | TB | `test_api.py::test_ood_columns_in_batch_csv` | T010, T014, T018 |
 
 ## Nhiệm vụ
 
 | Đặc tả | Trạng thái | Xong / tổng |
 | --- | --- | --- |
 | 001-sonoseg-core | Đã triển khai, giữ làm nguồn sự thật | 0 / 0 |
-| 002-ood-warning | Bản nháp | 0 / 19 |
-
-## Lỗi và cảnh báo
-
-- Lỗi: FR-31 (002-ood-warning) chưa có ca kiểm thử tự động hay cách kiểm tra thủ công
-- Lỗi: FR-33 (002-ood-warning) chưa có ca kiểm thử tự động hay cách kiểm tra thủ công
-- Lỗi: FR-34 (002-ood-warning) chưa có ca kiểm thử tự động hay cách kiểm tra thủ công
-- Lỗi: FR-35 (002-ood-warning) chưa có ca kiểm thử tự động hay cách kiểm tra thủ công
-- Lỗi: FR-36 (002-ood-warning) chưa có ca kiểm thử tự động hay cách kiểm tra thủ công
+| 002-ood-warning | Bản nháp | 17 / 19 |

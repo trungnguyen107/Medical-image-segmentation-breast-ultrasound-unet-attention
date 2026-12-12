@@ -1,0 +1,111 @@
+{
+ "heldout": {
+  "n": 233,
+  "out_rate": 0.0215,
+  "borderline_rate": 0.0815,
+  "same_source": {
+   "n": 191,
+   "out_rate": 0.0157,
+   "borderline_rate": 0.0471
+  },
+  "stu": {
+   "n": 42,
+   "out_rate": 0.0476,
+   "borderline_rate": 0.2381
+  }
+ },
+ "dice_flagged": {
+  "n": 24,
+  "mean": 0.8008
+ },
+ "dice_unflagged": {
+  "n": 209,
+  "mean": 0.8479
+ },
+ "non_ultrasound": {
+  "n": 61,
+  "out_rate": 1.0,
+  "borderline_rate": 0.0,
+  "by_reason": {
+   "features": 40,
+   "color": 16,
+   "flat": 5
+  },
+  "natural_images": 46
+ },
+ "synthetic_ultrasound": {
+  "n": 40,
+  "out_rate": 1.0,
+  "borderline_rate": 0.0
+ },
+ "corrupted": {
+  "invert": {
+   "n": 233,
+   "out_rate": 0.4077,
+   "borderline_rate": 0.4077,
+   "dice": 0.0694
+  },
+  "rot90": {
+   "n": 233,
+   "out_rate": 0.9399,
+   "borderline_rate": 0.0558,
+   "dice": 0.4569
+  },
+  "flipud": {
+   "n": 233,
+   "out_rate": 0.2232,
+   "borderline_rate": 0.4249,
+   "dice": 0.7564
+  },
+  "blur": {
+   "n": 233,
+   "out_rate": 0.1717,
+   "borderline_rate": 0.0601,
+   "dice": 0.8124
+  },
+  "dark": {
+   "n": 233,
+   "out_rate": 0.3348,
+   "borderline_rate": 0.3262,
+   "dice": 0.7846
+  }
+ },
+ "overhead_ms": {
+  "median": 0.717,
+  "p95": 1.344
+ },
+ "reference": {
+  "model": "M4-MIX",
+  "n": 223,
+  "dim": 320,
+  "shrinkage": 0.0316,
+  "t95": 16.591,
+  "t99": 20.368,
+  "source": "223 ảnh kiểm tra BUS-BRA + BrEaST (nửa bệnh nhân theo băm MD5)"
+ },
+ "success_criteria": {
+  "SC_01": {
+   "target": "≤ 5% ảnh thật chưa dùng hiệu chỉnh bị gắn out",
+   "value": 0.0215,
+   "passed": true
+  },
+  "SC_02": {
+   "target": "≥ 95% ảnh không phải siêu âm bị gắn out",
+   "value": 1.0,
+   "passed": true
+  },
+  "SC_03": {
+   "target": "≤ 5 ms thêm mỗi ảnh",
+   "value": 1.344,
+   "passed": true
+  },
+  "SC_04": {
+   "target": "Dice ảnh bị gắn cờ < ảnh không bị gắn cờ",
+   "value": [
+    0.8008,
+    0.8479
+   ],
+   "passed": true
+  }
+ }
+}

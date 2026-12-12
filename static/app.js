@@ -433,10 +433,19 @@
     if (c.level === "medium") return "Biên khối u chưa rõ ở một số đoạn – kích thước có thể sai lệch vài điểm ảnh. Xem lớp <b>Độ không chắc</b> để biết đoạn nào.";
     return "Kết quả phụ thuộc nhiều vào ngưỡng hoặc mô hình chưa chắc chắn. Nên kiểm tra lại bằng mắt, so sánh với mô hình khác.";
   }
+  // Cảnh báo ảnh lạ (specs/002-ood-warning, FR-32)
+  const OOD_T = { out: "Ảnh lạ – kết quả có thể sai", borderline: "Ảnh hơi khác dữ liệu đã học" };
+  function oodBox(o) {
+    if (!o || !OOD_T[o.level]) return "";
+    const why = o.reason === "color" ? `${F(o.color_frac * 100, 0)}% điểm ảnh có màu` : o.reason === "flat" ? "ảnh gần như đồng màu" : `điểm khác lạ ${F(o.score, 1)} · ngưỡng lạ ${F(o.t99, 1)}`;
+    return `<div class="ood-warn ${o.level}" role="alert">${icon("help")}<div><b>${OOD_T[o.level]}</b><p>${esc(o.message)}</p><small>${why}</small></div></div>`;
+  }
+  const oodLine = (o) => !o ? "" : o.level === "in" ? ` · ảnh giống dữ liệu đã học (phân vị ${F(o.percentile, 0)})` : o.level === "unknown" && o.reason === "no_reference" ? " · chưa có thống kê ảnh lạ cho mô hình này" : "";
   function renderResult(r) {
     const m = r.metrics, c = r.confidence || { level: m.detected ? "high" : "none" }, hasGt = m.dice !== undefined, mm = m.area_mm2 !== undefined, L = c.loc;
     const lv = LV[c.level] || LV.none;
     let h = `<div class="res-head"><span class="chip ${m.detected ? "run" : ""}">${m.detected ? "Phát hiện vùng khối u" : "Không phát hiện khối u"}</span><span class="conf ${lv[0]}">${icon(lv[1])}${lv[2]}</span></div>`;
+    h += oodBox(r.ood);
     if (m.detected) {
       h += `<div class="facts">
         <div><span>Kích thước</span><b>${mm ? F(m.max_diameter_mm, 1) + " mm" : F(m.max_diameter_px, 0) + " px"}</b><small>${L ? (mm ? `${F(L.bw_mm, 1)} × ${F(L.bh_mm, 1)} mm` : `${L.bw} × ${L.bh} px`) + " (rộng × cao)" : "đường kính lớn nhất"}</small></div>
@@ -453,7 +462,7 @@
     const leak = /-STU$/.test(r.model) && /^stu_/.test(r.label || "");
     if (hasGt && leak) h += `<div class="note warn-note">Ảnh này thuộc 42 ảnh thật mà <b>${esc(r.model)}</b> đã học, nên Dice dưới đây cao hơn thực tế. Độ chính xác khách quan của mô hình là Dice kiểm định chéo ≈ ${F((S.models.find((m) => m.id === r.model) || {}).val_dice, 3)} (trang Kết quả thực nghiệm).</div>`;
     if (hasGt) h += `<div class="sec-t">Đối chiếu mặt nạ chuẩn</div><div class="res-top"><div id="gauge"></div><div class="status"><span class="chip ${m.dice >= 0.8 ? "ok" : m.dice >= 0.5 ? "warn" : "bad"}">${m.dice >= 0.8 ? "Trùng khớp tốt" : m.dice >= 0.5 ? "Trùng khớp một phần" : "Sai lệch lớn"}</span><p>IoU ${F(m.iou, 3)} · HD95 ${m.hd95_px === null ? "–" : F(m.hd95_px, 1) + " px"}</p><p>Precision ${F(m.precision, 3)} · Recall ${F(m.recall, 3)}</p></div></div>`;
-    h += `<div class="res-foot">${icon("clock")}Suy luận ${F(r.inference_ms, 0)} ms trên CPU · ${esc(r.model)} · ngưỡng ${F(r.threshold, 2)}</div>`;
+    h += `<div class="res-foot">${icon("clock")}Suy luận ${F(r.inference_ms, 0)} ms trên CPU · ${esc(r.model)} · ngưỡng ${F(r.threshold, 2)}${oodLine(r.ood)}</div>`;
     $("#resBox").innerHTML = h; $("#resAct").hidden = false;
     $("#runInfo").textContent = r.case_id ? `đã lưu ca #${r.case_id}` : "";
     if (hasGt) Charts.gauge($("#gauge"), m.dice, "DICE");
@@ -476,6 +485,7 @@
       <h2>Hình ảnh</h2><div class="imgs"><figure><img src="${o1}"><figcaption>Ảnh gốc${S.gtEdge ? " (viền xanh: mặt nạ chuẩn)" : ""}</figcaption></figure><figure><img src="${o2}"><figcaption>Vùng dự đoán (viền vàng)</figcaption></figure><figure><img src="${o3}"><figcaption>${r.attention ? "Bản đồ attention" : "Bản đồ xác suất"}</figcaption></figure></div>
       <h2>Chỉ số</h2><table>${row("Phát hiện khối u", m.detected ? "Có" : "Không")}${m.detected ? row("Diện tích", `${F(m.area_ratio, 2)}% ảnh (${m.area_px} px)${m.area_mm2 !== undefined ? ` ≈ ${F(m.area_mm2, 1)} mm²` : ""}`) + row("Đường kính lớn nhất", `${F(m.max_diameter_px, 1)} px${m.max_diameter_mm !== undefined ? ` ≈ ${F(m.max_diameter_mm, 1)} mm` : ""}`) + row("Độ tròn / độ đặc / tỉ lệ trục", `${F(m.circularity, 2)} / ${F(m.solidity, 2)} / ${F(m.aspect_ratio, 2)}`) + (r.confidence && r.confidence.loc ? row("Vị trí", `${r.confidence.loc.horiz}, độ sâu ${r.confidence.loc.depth}${r.confidence.loc.depth_mm != null ? ` (bờ trên cách mặt da ${F(r.confidence.loc.depth_mm, 1)} mm)` : ""}`) + row("Độ tin cậy", `${LV[r.confidence.level][2]} · xác suất TB ${F(r.confidence.prob_in, 2)} · ổn định ngưỡng ${F(r.confidence.stability, 2)}`) : "") : ""}
       ${m.dice !== undefined ? row("Dice / IoU", `${F(m.dice, 3)} / ${F(m.iou, 3)}`) + row("Precision / Recall / HD95", `${F(m.precision, 3)} / ${F(m.recall, 3)} / ${m.hd95_px === null ? "–" : F(m.hd95_px, 1) + " px"}`) : ""}${row("Thời gian suy luận", F(r.inference_ms, 1) + " ms (CPU)")}</table>
+      ${r.ood && OOD_T[r.ood.level] ? `<p class="ood-p"><b>${OOD_T[r.ood.level]}.</b> ${esc(r.ood.message)}</p>` : ""}
       <p>Hình dạng: <b>${shapeWord(m)}</b>. ${LV[(r.confidence || {}).level || "none"][2]}: ${confText(r.confidence || {}, m)}</p><p class="foot">Kết quả do mô hình học sâu tạo ra, phục vụ nghiên cứu và minh họa; mô hình được huấn luyện trên ảnh siêu âm mô phỏng. Phiếu không có giá trị chẩn đoán và không thay thế ý kiến của bác sĩ chuyên khoa.</p>`;
     setTimeout(() => window.print(), 100);
   });
@@ -551,13 +561,13 @@
       f.append("model", $("#bModel").value); f.append("threshold", $("#thr").value); f.append("post", "1");
       const r = await api("/api/batch", { method: "POST", body: f }), s = r.summary;
       $("#bEmpty").hidden = true; $("#bRes").hidden = false; $("#bZip").href = r.zip; $("#bZip").setAttribute("download", "");
-      $("#bKpi").innerHTML = kpi("Ảnh xử lý được", `${s.ok}/${s.n}`, "", "image") + kpi("Phát hiện khối u", s.detected, "", "scan") + kpi("Dice trung bình", s.mean_dice === null ? "–" : F(s.mean_dice, 3), s.mean_dice === null ? "cần mặt nạ chuẩn" : `± ${F(s.std_dice, 3)} · ${s.with_gt} ảnh`, "dice") + kpi("Thời gian / ảnh", F(s.mean_ms, 1) + " ms", r.model, "clock");
+      $("#bKpi").innerHTML = kpi("Ảnh xử lý được", `${s.ok}/${s.n}`, "", "image") + kpi("Phát hiện khối u", s.detected, "", "scan") + kpi("Dice trung bình", s.mean_dice === null ? "–" : F(s.mean_dice, 3), s.mean_dice === null ? "cần mặt nạ chuẩn" : `± ${F(s.std_dice, 3)} · ${s.with_gt} ảnh`, "dice") + kpi("Thời gian / ảnh", F(s.mean_ms, 1) + " ms", r.model, "clock") + kpi("Ảnh lạ", s.ood_out, s.ood_out ? "nên xem lại bằng mắt" : "không có ảnh nào", "help");
       $("#bCharts").hidden = false;
       if (s.dices.length) Charts.hist($("#bHist"), { values: s.dices, min: 0, max: 1, bins: 10, dec: 1, color: Charts.color(0), xTitle: "Dice", labels: true });
       else $("#bHist").innerHTML = '<div class="empty sm"><p>Cần mặt nạ chuẩn để tính Dice.</p></div>';
       Charts.hist($("#bArea"), { values: s.areas, min: 0, max: Math.max(5, Math.ceil(Math.max(...s.areas, 1))), bins: 8, dec: 1, color: Charts.color(2), xTitle: "% diện tích ảnh" });
       $("#bTbl").innerHTML = `<thead><tr><th></th><th>Tệp</th><th>Kết quả</th><th class="n">Diện tích %</th><th class="n">Đường kính px</th><th class="n">Độ tròn</th><th class="n">Dice</th><th class="n">IoU</th><th class="n">ms</th></tr></thead><tbody>` +
-        r.rows.map((x) => x.ok ? `<tr><td><img src="${x.thumb}" alt="${esc(x.name)}"></td><td><b>${esc(x.name)}</b></td><td>${x.metrics.detected ? '<span class="chip run">Có khối u</span>' : '<span class="chip">Không phát hiện</span>'}</td><td class="n">${F(x.metrics.area_ratio, 2)}</td><td class="n">${F(x.metrics.max_diameter_px, 1)}</td><td class="n">${F(x.metrics.circularity, 2)}</td><td class="n">${F(x.metrics.dice, 3)}</td><td class="n">${F(x.metrics.iou, 3)}</td><td class="n">${F(x.inference_ms, 1)}</td></tr>`
+        r.rows.map((x) => x.ok ? `<tr><td><img src="${x.thumb}" alt="${esc(x.name)}"></td><td><b>${esc(x.name)}</b></td><td>${x.metrics.detected ? '<span class="chip run">Có khối u</span>' : '<span class="chip">Không phát hiện</span>'}${x.ood && OOD_T[x.ood.level] ? ` <span class="chip ${x.ood.level === "out" ? "bad" : "warn"}" title="${esc(x.ood.message)}">${x.ood.level === "out" ? "Ảnh lạ" : "Hơi lạ"}</span>` : ""}</td><td class="n">${F(x.metrics.area_ratio, 2)}</td><td class="n">${F(x.metrics.max_diameter_px, 1)}</td><td class="n">${F(x.metrics.circularity, 2)}</td><td class="n">${F(x.metrics.dice, 3)}</td><td class="n">${F(x.metrics.iou, 3)}</td><td class="n">${F(x.inference_ms, 1)}</td></tr>`
           : `<tr><td></td><td>${esc(x.name)}</td><td colspan="7" style="color:var(--bad-2)">${esc(x.error)}</td></tr>`).join("") + "</tbody>";
       toast(`Đã xử lý ${s.ok} ảnh.`, "ok");
     } catch (e) { toast(e.message, "err"); }
