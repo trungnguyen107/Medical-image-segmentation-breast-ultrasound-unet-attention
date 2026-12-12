@@ -43,6 +43,7 @@ def make_busi_like(root, n=(6, 12, 8), seed0=100):
     _write(f"{root}/malignant/malignant (50).png", D.make_sample(9999, kind="malignant", size=128)[0])   # thiếu mặt nạ
 
 
+@pytest.mark.req("FR-18", "FR-20")
 def test_import_folders_dedup_and_progress():
     root = os.path.join(_tmp, "busi_raw"); make_busi_like(root)
     st = RD.import_real("busi", root, log=lambda *a: None)
@@ -57,6 +58,7 @@ def test_import_folders_dedup_and_progress():
     assert {r["split"] for r in db.q("SELECT split FROM images")} <= {"train", "val", "test"}
 
 
+@pytest.mark.req("FR-18")
 def test_cross_dataset_duplicates_skipped():
     root = os.path.join(_tmp, "other"); os.makedirs(root)
     shutil.copy(os.path.join(_tmp, "busi_raw/malignant/malignant (1).png"), f"{root}/m1.png")
@@ -66,6 +68,7 @@ def test_cross_dataset_duplicates_skipped():
     assert RD.dedup_report() == []                             # CSDL không chứa cặp trùng
 
 
+@pytest.mark.req("FR-18")
 def test_patient_level_split_and_holdout():
     root = os.path.join(_tmp, "pat"); rows = []
     for pat in range(10):
@@ -90,6 +93,7 @@ def test_patient_level_split_and_holdout():
     assert db.q("SELECT split FROM images WHERE dataset='udiat'", one=True)["split"] == "ext"
 
 
+@pytest.mark.req("FR-18")
 def test_load_split_real_excludes_synthetic_and_stu():
     T.build_sample(force=True, log=lambda *a: None)
     X, Y, K, rows = T.load_split("train", 64, "real")
@@ -97,6 +101,7 @@ def test_load_split_real_excludes_synthetic_and_stu():
     assert RD.progress()["synthetic"] > 0 and RD.progress()["total"] == 26 + 30 + 1
 
 
+@pytest.mark.req("FR-18")
 def test_label_normalisation_and_errors():
     assert RD.norm_label("Malignant") == "malignant" and RD.norm_label("Lành tính") == "benign" and RD.norm_label("Normal") == "normal"
     assert RD.norm_label("???") is None
@@ -106,6 +111,7 @@ def test_label_normalisation_and_errors():
         RD.import_real("x", os.path.join(_tmp, "khong_co"))
 
 
+@pytest.mark.req("FR-19")
 def test_split_map_follows_experiment():
     """Có split_map (vd. results/mix_split.json của R4): ảnh theo đúng tập của thí nghiệm, ảnh không có trong bảng → 'train'."""
     root = os.path.join(_tmp, "mapped")

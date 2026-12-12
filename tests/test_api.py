@@ -30,6 +30,7 @@ def dec(u):
     return base64.b64decode(u.split(",")[1])
 
 
+@pytest.mark.req("FR-02", "FR-15")
 def test_health_models_stats(client):
     assert client.get("/api/health").get_json()["status"] == "ok"
     ms = client.get("/api/models").get_json()
@@ -38,12 +39,14 @@ def test_health_models_stats(client):
     assert sum(r["n"] for r in st["images"]) == 46
 
 
+@pytest.mark.req("FR-16")
 def test_images_and_detail(client):
     j = client.get("/api/images?split=test&per=5").get_json()
     assert j["total"] == 10 and len(j["rows"]) == 5 and j["rows"][0]["mask_url"]
     assert client.get(j["rows"][0]["url"]).status_code == 200
 
 
+@pytest.mark.req("FR-01", "FR-03", "FR-05", "FR-07", "FR-08", "FR-14")
 def test_segment_db_image_saves_case(client):
     iid = client.get("/api/images?split=test&kind=benign&per=1").get_json()["rows"][0]["id"]
     j = client.post("/api/segment", data=dict(image_id=str(iid), model="M4", px_mm="0,1"), content_type="multipart/form-data").get_json()
@@ -55,6 +58,7 @@ def test_segment_db_image_saves_case(client):
     assert client.get("/api/cases.csv").status_code == 200
 
 
+@pytest.mark.req("FR-01", "FR-03")
 def test_segment_upload_rgb_and_errors(client):
     img = (np.random.default_rng(0).random((300, 420, 3)) * 255).astype(np.uint8)
     j = client.post("/api/segment", data=dict(model="M1", save="0", image=(io.BytesIO(cv2.imencode(".jpg", img)[1].tobytes()), "x.jpg")),
@@ -64,6 +68,7 @@ def test_segment_upload_rgb_and_errors(client):
     assert client.post("/api/segment", data={}, content_type="multipart/form-data").status_code == 400
 
 
+@pytest.mark.req("FR-10", "FR-13")
 def test_compare_robustness_batch(client):
     s = client.get("/api/sample?type=malignant&seed=5").get_json()
     img, gt = dec(s["image"]), dec(s["gt"])
@@ -78,6 +83,7 @@ def test_compare_robustness_batch(client):
     assert "ket_qua.csv" in zipfile.ZipFile(io.BytesIO(client.get(j["zip"]).data)).namelist()
 
 
+@pytest.mark.req("FR-17")
 def test_upload_to_db_and_delete(client):
     s = client.get("/api/sample?type=benign&seed=9").get_json()
     data = {"kind": "benign", "images": [(io.BytesIO(dec(s["image"])), "ca1.png"), (io.BytesIO(dec(s["gt"])), "ca1_mask.png")]}
@@ -90,6 +96,7 @@ def test_upload_to_db_and_delete(client):
     assert client.delete(f"/api/images/{sample_id}").status_code == 400
 
 
+@pytest.mark.req("FR-24")
 def test_evaluate(client):
     j = client.post("/api/evaluate", json={"models": ["M1"], "split": "test"}).get_json()
     assert j[0]["n"] == 10 and 0 < j[0]["dice"] <= 1
@@ -99,6 +106,7 @@ def test_evaluate(client):
     assert len(r["series"]["M1"]) == 5
 
 
+@pytest.mark.req("FR-21", "FR-22", "FR-23")
 def test_train_short_run(client):
     r = client.post("/api/train", json={"model_type": "M1", "epochs": 1, "n_train": 24, "bs": 8, "size": 64, "base": 4})
     assert r.status_code == 200, r.get_json()
@@ -113,6 +121,7 @@ def test_train_short_run(client):
     assert client.delete(f"/api/runs/{rid}").status_code == 200
 
 
+@pytest.mark.req("FR-11")
 def test_anatomy_m4_and_baseline(client):
     iid = client.get("/api/images?split=test&kind=malignant&per=1").get_json()["rows"][0]["id"]
     j = client.post("/api/anatomy", data=dict(image_id=str(iid), model="M4"), content_type="multipart/form-data").get_json()
@@ -124,6 +133,7 @@ def test_anatomy_m4_and_baseline(client):
     assert b["cbam"] is None and b["gates"] == [] and len(b["heads"]) == 1
 
 
+@pytest.mark.req("FR-12")
 def test_ablation_matrix_and_image(client):
     rows = client.get("/api/ablation").get_json()
     ids = {r["id"] for r in rows}
@@ -137,6 +147,7 @@ def test_ablation_matrix_and_image(client):
     assert len(j["rows"]) == len(rows) and j["diffs"]["M1"]["fixed"] == 0 and j["diffs"]["M1"]["broke"] == 0
 
 
+@pytest.mark.req("FR-18")
 def test_import_stu_real_split(client):
     """Nhập ảnh thật từ thư mục data/external/STU-Hospital nếu có sẵn (không tải mạng trong kiểm thử)."""
     if not os.path.isdir(T.STU_DIR):
@@ -150,6 +161,7 @@ def test_import_stu_real_split(client):
     db.x("DELETE FROM images WHERE dataset='stu'")   # dọn lại để các ca sau bắt đầu với 0 ảnh thật
 
 
+@pytest.mark.req("FR-20")
 def test_real_progress_and_origin_filter(client):
     p = client.get("/api/real/progress").get_json()
     assert p["target"] == 10000 and p["total"] == 0 and p["missing"] == 10000 and p["synthetic"] == 46
@@ -169,3 +181,34 @@ def test_real_progress_and_origin_filter(client):
     s = client.get("/api/real/sample?type=malignant").get_json()
     assert s["kind"] == "malignant" and s["dataset"] == "fake" and s["image"].startswith("data:image/png")
     assert client.get("/api/real/progress").get_json()["total"] == 12
+
+
+# ---- các ca bổ sung do bước analyze (tools/spec_check.py) phát hiện còn thiếu khi viết đặc tả nền 001 ----
+@pytest.mark.req("FR-04")
+def test_postprocess_keeps_one_region(client):
+    rng = np.random.default_rng(3)
+    img = (rng.random((160, 200)) * 255).astype(np.uint8)          # ảnh nhiễu: ở ngưỡng thấp dễ ra nhiều mảnh
+    _, raw, _, _ = A.infer("M1", img, thr=0.05, post=False, want_att=False)
+    _, kept, _, _ = A.infer("M1", img, thr=0.05, post=True, want_att=False)
+    n = lambda m: cv2.connectedComponents(m.astype(np.uint8))[0] - 1
+    assert n(kept) <= 1 and n(raw) >= n(kept)
+
+
+@pytest.mark.req("FR-25")
+def test_stu_finetuned_model_not_scored_on_stu(client):
+    assert client.post("/api/evaluate", json={"models": ["M4-STU"], "split": "real"}).get_json() == []
+
+
+@pytest.mark.req("FR-27")
+def test_experiment_results_served(client):
+    mix = client.get("/api/mix").get_json()
+    assert mix["runs"] and all("per" not in r for r in mix["runs"]) and mix["tests"]
+    res = client.get("/api/results").get_json()
+    assert {"main", "wilcoxon", "ablation", "external"} <= set(res)
+
+
+@pytest.mark.req("FR-28")
+def test_related_work_page_data(client):
+    j = client.get("/api/related").get_json()
+    assert {"medical", "literature", "datasets", "github", "offline"} <= set(j)
+    assert all(x.get("url") or x.get("source") or x.get("ref") for x in j["literature"])
