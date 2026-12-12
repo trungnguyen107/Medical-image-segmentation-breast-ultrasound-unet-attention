@@ -45,8 +45,8 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 ## Giai đoạn 6: Đánh giá và hoàn thiện
 
 - [x] T017 `ood_eval.py` đo SC-01…SC-04, ghi `results/ood_results.json`
-- [ ] T018 Chạy `python tools/spec_check.py --write`, sửa mọi lỗi; cập nhật README, SRS (FR-31…FR-36), báo cáo, slide
-- [ ] T019 Đổi trạng thái spec sang "Đã triển khai"
+- [x] T018 Chạy `python tools/spec_check.py --write`, sửa mọi lỗi; cập nhật README, SRS (FR-31…FR-36), báo cáo, slide
+- [x] T019 Đổi trạng thái spec sang "Đã triển khai"
 
 ## Phụ thuộc
 

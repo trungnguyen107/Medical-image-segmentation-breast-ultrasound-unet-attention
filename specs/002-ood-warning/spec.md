@@ -1,6 +1,6 @@
 # Đặc tả tính năng: Cảnh báo ảnh lạ (ngoài phân bố dữ liệu huấn luyện)
 
-**Mã**: `002-ood-warning` | **Ngày**: 2026-12-12 | **Trạng thái**: Bản nháp
+**Mã**: `002-ood-warning` | **Ngày**: 2026-12-12 | **Trạng thái**: Đã triển khai
 
 **Đầu vào**: "Mô hình đạt Dice 0,83–0,89 trên ảnh giống dữ liệu đã học nhưng có thể sai nặng trên ảnh khác hẳn (Dice 0,07 khi đảo sáng tối), trong khi phần mềm vẫn trả kết quả trông rất tự tin. Cần phần mềm tự nói ra khi ảnh đầu vào lạ, để người dùng không tin nhầm." – rút ra từ câu hỏi hội đồng "Có dùng được trong bệnh viện không?" và nguyên tắc V của hiến chương.
 

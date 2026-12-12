@@ -48,4 +48,4 @@ Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 | Đặc tả | Trạng thái | Xong / tổng |
 | --- | --- | --- |
 | 001-sonoseg-core | Đã triển khai, giữ làm nguồn sự thật | 0 / 0 |
-| 002-ood-warning | Bản nháp | 17 / 19 |
+| 002-ood-warning | Đã triển khai | 19 / 19 |
