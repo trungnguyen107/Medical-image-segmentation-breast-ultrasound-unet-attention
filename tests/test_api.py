@@ -212,3 +212,61 @@ def test_related_work_page_data(client):
     j = client.get("/api/related").get_json()
     assert {"medical", "literature", "datasets", "github", "offline"} <= set(j)
     assert all(x.get("url") or x.get("source") or x.get("ref") for x in j["literature"])
+
+
+# ---- 002-ood-warning: cảnh báo ảnh lạ ----
+def _png(a):
+    return io.BytesIO(cv2.imencode(".png", a)[1].tobytes())
+
+
+def _seg(client, img, model, **kw):
+    return client.post("/api/segment", data=dict(model=model, save="0", image=(_png(img), "x.png"), **kw), content_type="multipart/form-data")
+
+
+@pytest.mark.req("FR-31", "FR-32")
+def test_ood_noise_is_out(client):
+    noise = (np.random.default_rng(11).random((200, 260)) * 255).astype(np.uint8)
+    o = _seg(client, noise, "M4").get_json()["ood"]
+    assert o["level"] == "out" and o["reason"] == "features" and o["score"] > o["t99"]
+    assert o["percentile"] >= 99 and "khác" in o["message"]
+
+
+@pytest.mark.req("FR-31")
+def test_ood_unseen_synthetic_is_not_out(client):
+    import data as D
+    img, _, _ = D.make_sample(123457, domain="A", size=128)
+    o = _seg(client, img, "M4").get_json()["ood"]
+    assert o["level"] in ("in", "borderline") and o["score"] is not None and o["t95"] < o["t99"]
+    assert (o["message"] is None) == (o["level"] == "in")
+
+
+@pytest.mark.req("FR-33")
+def test_ood_color_photo_without_reference(client):
+    yy, xx = np.mgrid[0:120, 0:160]
+    photo = np.dstack([xx * 255 // 160, yy * 255 // 120, 255 - xx * 255 // 160]).astype(np.uint8)
+    o = _seg(client, photo, "M4-STU").get_json()["ood"]
+    assert o["level"] == "out" and o["reason"] == "color" and o["color_frac"] > 0.2
+
+
+@pytest.mark.req("FR-34")
+def test_ood_unknown_without_reference_still_segments(client):
+    import data as D
+    img, _, _ = D.make_sample(99, size=128)
+    r = _seg(client, img, "M4-STU")
+    j = r.get_json()
+    assert r.status_code == 200 and j["mask"] and j["ood"]["level"] == "unknown"
+    assert j["ood"]["reason"] == "no_reference" and j["ood"]["score"] is None and j["ood"]["message"] is None
+
+
+@pytest.mark.req("FR-36")
+def test_ood_columns_in_batch_csv(client):
+    import csv as _csv, data as D
+    noise = (np.random.default_rng(5).random((150, 150)) * 255).astype(np.uint8)
+    us, _, _ = D.make_sample(123458, size=128)
+    data = {"model": "M4", "images": [(_png(noise), "nhieu.png"), (_png(us), "sieuam.png")]}
+    j = client.post("/api/batch", data=data, content_type="multipart/form-data").get_json()
+    assert j["summary"]["ood_out"] >= 1 and all("ood" in r for r in j["rows"])
+    text = zipfile.ZipFile(io.BytesIO(client.get(j["zip"]).data)).read("ket_qua.csv").decode("utf-8-sig")
+    rows = {r["name"]: r for r in _csv.DictReader(io.StringIO(text))}
+    assert rows["nhieu"]["muc_khac_la"] == "out" and float(rows["nhieu"]["diem_khac_la"]) > 0
+    assert rows["sieuam"]["muc_khac_la"] in ("in", "borderline")

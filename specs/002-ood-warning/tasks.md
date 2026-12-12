@@ -6,23 +6,23 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 
 ## Giai đoạn 1: Chuẩn bị
 
-- [ ] T001 Đăng ký dấu `req` cho pytest trong `tests/conftest.py`
-- [ ] T002 [P] Tạo khung `ood.py` (hằng số, chữ ký hàm, chưa có thân) để test nhập được
+- [x] T001 Đăng ký dấu `req` cho pytest trong `tests/conftest.py`
+- [x] T002 [P] Tạo khung `ood.py` (hằng số, chữ ký hàm, chưa có thân) để test nhập được
 
 ## Giai đoạn 2: Nền tảng
 
-- [ ] T003 Viết test Ledoit–Wolf khớp scikit-learn và ma trận nghịch đảo đối xứng xác định dương trong `tests/test_ood.py` (FR-35)
-- [ ] T004 Viết test dựng thống kê: ngưỡng p99 ≥ p95 > 0, đọc lại tệp được, tệp sai số chiều bị bỏ qua trong `tests/test_ood.py` (FR-35, FR-34)
+- [x] T003 Viết test Ledoit–Wolf khớp scikit-learn và ma trận nghịch đảo đối xứng xác định dương trong `tests/test_ood.py` (FR-35)
+- [x] T004 Viết test dựng thống kê: ngưỡng p99 ≥ p95 > 0, đọc lại tệp được, tệp sai số chiều bị bỏ qua trong `tests/test_ood.py` (FR-35, FR-34)
 
 ## Giai đoạn 3: Câu chuyện 1 – Biết khi nào không nên tin kết quả (P1)
 
 ### Kiểm thử (viết trước, phải đỏ)
 
-- [ ] T005 [P] [US1] Test `input_check`: ảnh màu → `color`, ảnh đồng màu → `flat`, ảnh siêu âm mô phỏng → không lý do (FR-33)
-- [ ] T006 [P] [US1] Test API: ảnh nhiễu với M4 → `out` kèm `message` tiếng Việt (FR-31, FR-32)
-- [ ] T007 [P] [US1] Test API: ảnh mô phỏng miền A chưa dùng hiệu chỉnh với M4 → `in` hoặc `borderline` (FR-31)
-- [ ] T008 [P] [US1] Test API: ảnh màu với M4-STU (chưa có thống kê) → `out` lý do `color` (FR-33)
-- [ ] T009 [P] [US1] Test API: ảnh xám với M4-STU → `unknown`, phân đoạn vẫn thành công (FR-34)
+- [x] T005 [P] [US1] Test `input_check`: ảnh màu → `color`, ảnh đồng màu → `flat`, ảnh siêu âm mô phỏng → không lý do (FR-33)
+- [x] T006 [P] [US1] Test API: ảnh nhiễu với M4 → `out` kèm `message` tiếng Việt (FR-31, FR-32)
+- [x] T007 [P] [US1] Test API: ảnh mô phỏng miền A chưa dùng hiệu chỉnh với M4 → `in` hoặc `borderline` (FR-31)
+- [x] T008 [P] [US1] Test API: ảnh màu với M4-STU (chưa có thống kê) → `out` lý do `color` (FR-33)
+- [x] T009 [P] [US1] Test API: ảnh xám với M4-STU → `unknown`, phân đoạn vẫn thành công (FR-34)
 
 ### Mã
 
@@ -34,7 +34,7 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 
 ## Giai đoạn 4: Câu chuyện 2 – Lọc ảnh lạ khi chạy hàng loạt (P2)
 
-- [ ] T010 [US2] Test: lô có ảnh nhiễu → cột `muc_khac_la = out` trong `ket_qua.csv` (FR-36)
+- [x] T010 [US2] Test: lô có ảnh nhiễu → cột `muc_khac_la = out` trong `ket_qua.csv` (FR-36)
 - [ ] T014 [US2] `/api/batch` trả `ood` từng ảnh, thêm hai cột CSV và `summary.ood_out` trong `app.py`; hiện số ảnh lạ trên trang Hàng loạt (FR-36)
 
 ## Giai đoạn 5: Câu chuyện 3 – Dựng lại thống kê (P3)
