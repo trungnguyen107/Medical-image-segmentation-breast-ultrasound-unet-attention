@@ -5,8 +5,8 @@
 | Trường | Kiểu | Ý nghĩa |
 | --- | --- | --- |
 | `version` | int | phiên bản định dạng, hiện là 1 |
-| `feature` | str | `"bott_mean_std"` – trung bình và độ lệch chuẩn theo không gian của đầu ra tầng đáy |
-| `dim` | int | số chiều đặc trưng (512 với base = 16) |
+| `feature` | str | `"bott_mean_std_enc_mean"` – trung bình và độ lệch chuẩn theo không gian ở tầng đáy, nối với trung bình ở khối mã hóa sâu nhất |
+| `dim` | int | số chiều đặc trưng (320 với base = 8: 128 + 128 + 64) |
 | `mu` | float32[dim] | vector trung bình của tập tham chiếu |
 | `precision` | float32[dim, dim] | nghịch đảo ma trận hiệp phương sai co rút Ledoit–Wolf |
 | `shrinkage` | float | hệ số co rút đã dùng (0–1) |

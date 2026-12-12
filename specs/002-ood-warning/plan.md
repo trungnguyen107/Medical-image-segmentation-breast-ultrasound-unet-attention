@@ -4,7 +4,7 @@
 
 ## Tóm tắt
 
-Trong cùng lượt suy luận, lấy đặc trưng tầng đáy của mô hình (trung bình + độ lệch chuẩn của 256 kênh), đo khoảng cách Mahalanobis tới thống kê của một tập ảnh tham chiếu và so với hai ngưỡng p95/p99 lấy bằng kiểm chéo. Trước đó, một bước kiểm tra theo quy tắc loại ngay ảnh màu và ảnh đồng màu. Kết quả trả trong trường `ood` của `/api/segment`, ghi vào `ket_qua.csv` khi chạy hàng loạt, và hiện thành khung cảnh báo trên giao diện. Cơ sở chọn phương án: [research.md](./research.md).
+Trong cùng lượt suy luận, lấy đặc trưng tầng đáy (trung bình + độ lệch chuẩn) và khối mã hóa sâu nhất (trung bình), 320 chiều, đo khoảng cách Mahalanobis tới thống kê của một tập ảnh tham chiếu và so với hai ngưỡng p95/p99 lấy bằng kiểm chéo. Trước đó, một bước kiểm tra theo quy tắc loại ngay ảnh màu và ảnh đồng màu. Kết quả trả trong trường `ood` của `/api/segment`, ghi vào `ket_qua.csv` khi chạy hàng loạt, và hiện thành khung cảnh báo trên giao diện. Cơ sở chọn phương án: [research.md](./research.md).
 
 ## Bối cảnh kỹ thuật
 
@@ -63,7 +63,7 @@ tests/test_ood.py   # mới
 
 1. `decode_upload` đọc ảnh gốc (giữ kênh màu), tính tỉ lệ điểm ảnh bão hòa màu rồi chuyển sang xám.
 2. `ood.input_check` → `color` / `flat` / không có gì.
-3. `infer` chạy mô hình như cũ; móc (hook) ở tầng đáy giữ đặc trưng của lượt suy luận đầu (không phải lượt lật ngang của TTA).
+3. `infer` chạy mô hình như cũ; móc (hook) ở tầng đáy và khối mã hóa sâu nhất giữ đặc trưng của lượt suy luận đầu (không phải lượt lật ngang của TTA).
 4. `ood.assess(model_id, đặc trưng, kết quả bước 2)` → dict `ood`.
 5. `/api/segment` trả `ood`; `/api/batch` ghi `muc_khac_la`, `diem_khac_la`.
 

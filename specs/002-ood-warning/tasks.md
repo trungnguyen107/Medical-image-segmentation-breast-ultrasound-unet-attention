@@ -26,8 +26,8 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 
 ### Mã
 
-- [ ] T011 [US1] `ood.input_check`, `ood.ledoit_wolf`, `ood.fit_reference`, `ood.load_reference`, `ood.assess` trong `ood.py` (FR-31, FR-33, FR-34, FR-35)
-- [ ] T012 [US1] `decode_upload` ghi tỉ lệ điểm ảnh màu; `infer` lấy đặc trưng tầng đáy của lượt đầu; `/api/segment` trả `ood` trong `app.py` (FR-31)
+- [x] T011 [US1] `ood.input_check`, `ood.ledoit_wolf`, `ood.fit_reference`, `ood.load_reference`, `ood.assess` trong `ood.py` (FR-31, FR-33, FR-34, FR-35)
+- [x] T012 [US1] `decode_upload` ghi tỉ lệ điểm ảnh màu; `infer` lấy đặc trưng tầng đáy của lượt đầu; `/api/segment` trả `ood` trong `app.py` (FR-31)
 - [ ] T013 [US1] Khung cảnh báo cạnh mức tin cậy và trên phiếu kết quả trong `static/app.js`, `static/style.css` (FR-32)
 
 **Điểm dừng**: T005–T009 xanh; câu chuyện 1 dùng được độc lập.
@@ -35,12 +35,12 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 ## Giai đoạn 4: Câu chuyện 2 – Lọc ảnh lạ khi chạy hàng loạt (P2)
 
 - [x] T010 [US2] Test: lô có ảnh nhiễu → cột `muc_khac_la = out` trong `ket_qua.csv` (FR-36)
-- [ ] T014 [US2] `/api/batch` trả `ood` từng ảnh, thêm hai cột CSV và `summary.ood_out` trong `app.py`; hiện số ảnh lạ trên trang Hàng loạt (FR-36)
+- [x] T014 [US2] `/api/batch` trả `ood` từng ảnh, thêm hai cột CSV và `summary.ood_out` trong `app.py`; hiện số ảnh lạ trên trang Hàng loạt (FR-36)
 
 ## Giai đoạn 5: Câu chuyện 3 – Dựng lại thống kê (P3)
 
-- [ ] T015 [US3] CLI `python ood.py build --synthetic …` và `--real …`, ghi `results/ood_split.json` (FR-35)
-- [ ] T016 [US3] Dựng 5 tệp thống kê M1–M4, M4-MIX và đưa vào `weights/`
+- [x] T015 [US3] CLI `python ood.py build --synthetic …` và `--real …`, ghi `results/ood_split.json` (FR-35)
+- [x] T016 [US3] Dựng 5 tệp thống kê M1–M4, M4-MIX và đưa vào `weights/`
 
 ## Giai đoạn 6: Đánh giá và hoàn thiện
 

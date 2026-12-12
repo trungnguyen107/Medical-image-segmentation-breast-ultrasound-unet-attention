@@ -18,7 +18,7 @@ import numpy as np
 import cv2
 import imio
 import torch
-from flask import Flask, Response, jsonify, render_template, request, send_file, send_from_directory
+from flask import Flask, Response, g, jsonify, render_template, request, send_file, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 import data as D
@@ -27,6 +27,7 @@ import db
 import real_data as RD
 import metrics as MT
 import models as M
+import ood
 import trainer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -99,9 +100,15 @@ def b64png(arr, ext=".png", q=None):
     return f"data:{mime};base64," + base64.b64encode(buf.tobytes()).decode()
 
 
-def decode_upload(fs, flags=cv2.IMREAD_GRAYSCALE):
+def decode_upload(fs, flags=cv2.IMREAD_GRAYSCALE, info=None):
+    """info (dict) – nếu có, ghi tỉ lệ điểm ảnh bão hòa màu của ảnh gốc vào info["color_frac"] (cảnh báo ảnh lạ, FR-33)."""
     data = np.frombuffer(fs.read(), np.uint8)
-    img = cv2.imdecode(data, flags) if data.size else None
+    if info is not None and data.size:
+        col = cv2.imdecode(data, cv2.IMREAD_COLOR)
+        info["color_frac"] = ood.color_fraction(col)
+        img = cv2.cvtColor(col, cv2.COLOR_BGR2GRAY) if col is not None else None
+    else:
+        img = cv2.imdecode(data, flags) if data.size else None
     if img is None:
         raise ValueError(f"Không đọc được ảnh “{fs.filename}”. Hãy dùng PNG, JPG hoặc BMP.")
     if min(img.shape[:2]) < 16:
@@ -123,12 +130,15 @@ def get_input():
         if not row:
             raise ValueError("Ảnh không tồn tại trong CSDL.")
         img, m = T.read_item(row)
+        g.color_frac = ood.color_fraction(imio.imread(db.path(row["filename"]), cv2.IMREAD_COLOR))
         if "gt" in request.files:
             m = fit_mask(decode_upload(request.files["gt"]) > 127, img.shape)
         return img, m, os.path.basename(row["filename"]), row["id"]
     if "image" not in request.files:
         raise ValueError("Thiếu ảnh đầu vào.")
-    img = decode_upload(request.files["image"])
+    info = {}
+    img = decode_upload(request.files["image"], info=info)
+    g.color_frac = info.get("color_frac", 0.0)
     gt = fit_mask(decode_upload(request.files["gt"]) > 127, img.shape) if "gt" in request.files else None
     return img, gt, request.form.get("label") or request.files["image"].filename or "ảnh tải lên", None
 
@@ -138,8 +148,11 @@ def letterbox_params(h, w, size):
     return (size - nh) // 2, (size - nw) // 2, nh, nw
 
 
-def infer(mid, img, thr=0.5, post=True, want_att=True):
+def infer(mid, img, thr=0.5, post=True, want_att=True, feat_out=None):
+    """feat_out (dict) – nếu có, nhận đặc trưng dùng cho cảnh báo ảnh lạ ở feat_out["feat"] (lượt đầu, không lật)."""
     model, ck = trainer.load_model(mid); size = ck["size"]
+    if feat_out is not None:
+        ood.attach(model)
     h, w = img.shape
     xt = torch.from_numpy(D.preprocess(img, size))[None, None]
     gates = model.attention_gates()
@@ -148,6 +161,8 @@ def infer(mid, img, thr=0.5, post=True, want_att=True):
         t0 = time.perf_counter()
         with torch.no_grad():
             pr = torch.sigmoid(model(xt))
+            if feat_out is not None:
+                feat_out["feat"] = ood.take(model)
             if ck.get("tta"):                      # lật ngang khi suy luận (mô hình công thức R)
                 model.set_capture(False)
                 pr = (pr + torch.sigmoid(model(xt.flip(-1))).flip(-1)) / 2
@@ -340,7 +355,10 @@ def api_segment():
     mid = request.form.get("model", "M4")
     thr, post, px_mm = params()
     img, gt, label, iid = get_input()
-    prob, mask, maps, ms = infer(mid, img, thr, post)
+    fo = {}
+    prob, mask, maps, ms = infer(mid, img, thr, post, feat_out=fo)
+    t0 = time.perf_counter()
+    od = ood.assess(mid, fo.get("feat"), img, getattr(g, "color_frac", 0.0)); od["ms"] = round((time.perf_counter() - t0) * 1000, 2)
     met = describe(mask, gt, px_mm); met["ms"] = round(ms, 1)
     conf = assess(img, prob, mask, thr, post, px_mm)
     ov = overlay(img, mask, gt=gt)
@@ -350,7 +368,7 @@ def api_segment():
                    prob=b64png(heat(prob, norm=False)), attention=b64png(heat(np.mean(maps, 0))) if maps else None,
                    uncertainty=b64png(unc_img(img, prob)), confidence=conf,
                    gates=[b64png(heat(a)) for a in maps], gt=b64png((gt * 255).astype(np.uint8)) if gt is not None else None,
-                   surface=surface_png(img, prob, mask), metrics=met)
+                   surface=surface_png(img, prob, mask), metrics=met, ood=od)
 
 
 def surface_png(img, prob, mask, side=160):
@@ -601,30 +619,36 @@ def api_batch():
     with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as z:
         for stem in sorted(imgs):
             try:
-                img = decode_upload(imgs[stem])
+                info, fo = {}, {}
+                img = decode_upload(imgs[stem], info=info)
                 gt = fit_mask(decode_upload(gts[stem]) > 127, img.shape) if stem in gts else None
-                _, mask, _, ms = infer(mid, img, thr, post, want_att=False)
+                _, mask, _, ms = infer(mid, img, thr, post, want_att=False, feat_out=fo)
+                od = ood.assess(mid, fo.get("feat"), img, info.get("color_frac", 0.0))
                 met = describe(mask, gt, px_mm); ov = overlay(img, mask, gt=gt)
                 z.writestr(f"masks/{stem}_pred.png", cv2.imencode(".png", (mask * 255).astype(np.uint8))[1].tobytes())
                 z.writestr(f"overlays/{stem}_overlay.png", cv2.imencode(".png", ov)[1].tobytes())
                 th = cv2.resize(ov, (160, max(1, round(160 * ov.shape[0] / ov.shape[1]))), interpolation=cv2.INTER_AREA)
-                rows.append(dict(name=stem, ok=True, inference_ms=round(ms, 1), thumb=b64png(th, ".jpg", 85), metrics=met))
+                rows.append(dict(name=stem, ok=True, inference_ms=round(ms, 1), thumb=b64png(th, ".jpg", 85), metrics=met, ood=od))
             except ValueError as e:
                 rows.append(dict(name=stem, ok=False, error=str(e)))
         cols = ["name", "detected", "area_ratio", "max_diameter_px", "circularity", "aspect_ratio", "solidity",
-                "area_mm2", "max_diameter_mm", "dice", "iou", "precision", "recall", "hd95_px", "inference_ms"]
+                "area_mm2", "max_diameter_mm", "dice", "iou", "precision", "recall", "hd95_px", "inference_ms",
+                "muc_khac_la", "diem_khac_la"]
         s = io.StringIO(); w = csv.writer(s); w.writerow(cols)
         for row in rows:
             if row["ok"]:
                 m = row["metrics"]
-                w.writerow([row["name"]] + ["" if m.get(c) is None else m.get(c) for c in cols[1:-1]] + [row["inference_ms"]])
+                o = row["ood"]
+                w.writerow([row["name"]] + ["" if m.get(c) is None else m.get(c) for c in cols[1:-3]] + [row["inference_ms"],
+                           o["level"], "" if o["score"] is None else o["score"]])
         z.writestr("ket_qua.csv", "﻿" + s.getvalue())
     ok = [x for x in rows if x["ok"]]
     dices = [x["metrics"]["dice"] for x in ok if x["metrics"].get("dice") is not None]
     summary = dict(n=len(rows), ok=len(ok), with_gt=len(dices), detected=sum(x["metrics"]["detected"] for x in ok),
                    mean_dice=r(np.mean(dices), 4) if dices else None, std_dice=r(np.std(dices), 4) if dices else None,
                    mean_ms=r(np.mean([x["inference_ms"] for x in ok]), 1) if ok else None,
-                   dices=dices, areas=[x["metrics"]["area_ratio"] for x in ok])
+                   dices=dices, areas=[x["metrics"]["area_ratio"] for x in ok],
+                   ood_out=sum(x["ood"]["level"] == "out" for x in ok))
     zid = uuid.uuid4().hex[:12]; _zips[zid] = zbuf.getvalue()
     while len(_zips) > 5:
         _zips.popitem(last=False)
