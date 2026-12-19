@@ -144,9 +144,9 @@ Từ 12/2026 dự án theo quy trình của [GitHub Spec Kit](https://github.com
 
 - [`.specify/memory/constitution.md`](.specify/memory/constitution.md): 7 nguyên tắc bất biến (đặc tả là nguồn sự thật, kiểm thử trước, trung thực khoa học, offline, an toàn, nhẹ, tái lập), phiên bản 1.1.0.
 - [`specs/001-sonoseg-core`](specs/001-sonoseg-core/spec.md): FR-01…FR-30 và NFR-01…NFR-11 của SRS viết lại theo cú pháp EARS. Lần chạy `tools/spec_check.py` đầu tiên tìm ra 4 yêu cầu chưa có kiểm thử (FR-04, FR-25, FR-27, FR-28); đã bổ sung.
-- [`specs/audit-2026-12-19.md`](specs/audit-2026-12-19.md): rà soát quy trình so với Spec Kit – 12 lỗ hổng (ca kiểm thử gắn mã nhưng không khẳng định yêu cầu, số liệu không tái lập, thiếu NFR/SC, thiếu checklist, không có cổng tự động) và cách sửa.
+- [`specs/audit-2026-12-19.md`](specs/audit-2026-12-19.md): rà soát quy trình so với Spec Kit – 12 lỗ hổng (ca kiểm thử gắn mã nhưng không khẳng định yêu cầu, số liệu không tái lập, thiếu NFR/SC, thiếu checklist, không có cổng tự động) và 2 lỗi phần mềm do cổng tự động bắt được trên Ubuntu và Windows, cùng cách sửa.
 - [`specs/002-ood-warning`](specs/002-ood-warning/spec.md): tính năng đầu tiên làm trọn quy trình – **cảnh báo khi ảnh đầu vào khác xa dữ liệu mô hình đã học**. Lịch sử git giữ đúng thứ tự đặc tả → kế hoạch → kiểm thử đỏ → mã.
-- `python tools/spec_check.py --write` đối chiếu 54 mục (36 FR, 11 NFR, 7 SC) với 50 ca kiểm thử, nhiệm vụ và checklist, sinh [`specs/traceability.md`](specs/traceability.md). Quy trình GitHub Actions `sdd-gate` chạy bước này và toàn bộ kiểm thử trên Ubuntu và Windows ở mỗi lần đẩy mã.
+- `python tools/spec_check.py --write` đối chiếu 54 mục (36 FR, 11 NFR, 7 SC) với 52 ca kiểm thử, nhiệm vụ và checklist, sinh [`specs/traceability.md`](specs/traceability.md). Quy trình GitHub Actions `sdd-gate` chạy bước này và toàn bộ kiểm thử trên Ubuntu và Windows ở mỗi lần đẩy mã.
 
 Kết quả cảnh báo ảnh lạ với M4-MIX (`python ood_eval.py` → `results/ood_results.json`):
 

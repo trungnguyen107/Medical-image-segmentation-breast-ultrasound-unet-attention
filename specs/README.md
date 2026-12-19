@@ -9,7 +9,7 @@ Từ tháng 12/2026, SonoSeg được phát triển theo quy trình hướng đ�
 specs/
 ├── README.md                     tệp này
 ├── traceability.md               ma trận yêu cầu ↔ kiểm thử (sinh tự động)
-├── audit-2026-12-19.md           rà soát quy trình: 12 lỗ hổng và cách sửa
+├── audit-2026-12-19.md           rà soát quy trình: 12 lỗ hổng + 2 lỗi do CI bắt, cách sửa
 ├── 001-sonoseg-core/             đặc tả nền: FR-01 … FR-30, NFR-01 … NFR-11 của SRS viết lại theo EARS
 │   ├── spec.md  plan.md (đặc tả ngược)  checklists/requirements.md
 └── 002-ood-warning/              tính năng đầu tiên làm trọn quy trình
