@@ -48,6 +48,19 @@ Ký hiệu: `[P]` làm song song được (khác tệp, không phụ thuộc nha
 - [x] T018 Chạy `python tools/spec_check.py --write`, sửa mọi lỗi; cập nhật README, SRS (FR-31…FR-36), báo cáo, slide
 - [x] T019 Đổi trạng thái spec sang "Đã triển khai"
 
+## Giai đoạn 7: Rà soát quy trình (2026-12-19)
+
+Lần rà soát đối chiếu repo với các bước của Spec Kit; chi tiết trong `specs/audit-2026-12-19.md`.
+
+- [x] T020 Viết `checklists/requirements.md` – bước kiểm chất lượng đặc tả bị bỏ sót khi `specify`
+- [x] T021 Bỏ chi tiết cài đặt khỏi spec.md, thêm bảng thuật ngữ, thêm tiêu chí chấp nhận giao diện cho FR-32
+- [x] T022 Đưa phép so sánh 6 phương án vào `ood_eval.py --compare`, thêm `assert` số chiều, thay bảng research.md bằng số liệu tái lập (FR-35)
+- [x] T023 [P] Ca kiểm thử Playwright cho FR-32: khung cảnh báo trên trang và trên phiếu kết quả
+- [x] T024 [P] Ca kiểm thử SC-01…SC-04 đọc `results/ood_results.json` và tự so ngưỡng; SC-03 đo lại trực tiếp
+- [x] T025 Bổ sung trường `ms` vào data-model.md và hợp đồng (mã đã trả trường này nhưng tài liệu thiếu) (FR-31)
+- [x] T026 Mở rộng `tools/spec_check.py`: SC, NFR, FR ↔ nhiệm vụ, checklist, cảnh báo chi tiết cài đặt
+- [x] T027 Quy trình tích hợp liên tục chạy kiểm thử và spec_check trên Ubuntu và Windows
+
 ## Phụ thuộc
 
 ```text

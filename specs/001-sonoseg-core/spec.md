@@ -1,10 +1,10 @@
 # Đặc tả tính năng: SonoSeg – đặc tả nền (các chức năng đã có)
 
-**Mã**: `001-sonoseg-core` | **Ngày**: 2026-12-12 | **Trạng thái**: Đã triển khai, giữ làm nguồn sự thật
+**Mã**: `001-sonoseg-core` | **Ngày**: 2026-12-12 | **Rà soát**: 2026-12-19 | **Trạng thái**: Đã triển khai, giữ làm nguồn sự thật
 
 **Đầu vào**: SRS SonoSeg v1.1 (`docs/SRS_SonoSeg.docx`, FR-01 … FR-30, NFR-01 … NFR-11) và mã nguồn tại commit `e389eec`.
 
-Đây là đặc tả *ngược* (brownfield): viết lại các yêu cầu đã có của SRS theo cú pháp EARS để mỗi yêu cầu kiểm chứng được và nối được với ca kiểm thử. Số hiệu giữ nguyên như SRS để hai tài liệu không lệch nhau.
+Đây là đặc tả *ngược* (brownfield): viết lại các yêu cầu đã có của SRS theo cú pháp EARS để mỗi yêu cầu kiểm chứng được và nối được với ca kiểm thử. Số hiệu giữ nguyên như SRS để hai tài liệu không lệch nhau. Vì phần mềm đã có trước đặc tả, các ca kiểm thử của đặc tả này không trải qua bước "đỏ trước"; bù lại, lần rà soát 2026-12-19 đã đọc lại từng ca để chắc ca đó thật sự kiểm chứng yêu cầu được gắn (xem `specs/audit-2026-12-19.md`). Cách kiểm chứng tiêu chí thành công nằm trong `plan.md`.
 
 ## Câu chuyện người dùng và kiểm thử
 
@@ -14,11 +14,11 @@ Bác sĩ hoặc nghiên cứu viên đưa một ảnh siêu âm vú vào, chọn
 
 **Vì sao P1**: đây là giá trị chính của phần mềm; các trang khác chỉ hỗ trợ.
 
-**Kiểm thử độc lập**: tải một ảnh lên `/api/segment`, nhận mặt nạ đúng kích thước gốc và chỉ số hình thái.
+**Kiểm thử độc lập**: tải một ảnh lên, nhận mặt nạ đúng kích thước gốc và chỉ số hình thái.
 
 **Tiêu chí chấp nhận**:
 1. **Cho** ảnh trong CSDL có mặt nạ chuẩn, **khi** phân đoạn bằng M4, **thì** Dice > 0,5, có 4 bản đồ attention và ca được lưu.
-2. **Cho** tệp không phải ảnh, **khi** gửi lên, **thì** nhận mã 400 kèm thông báo tiếng Việt.
+2. **Cho** tệp không phải ảnh, **khi** gửi lên, **thì** nhận thông báo lỗi tiếng Việt và máy chủ vẫn chạy.
 
 ### Câu chuyện 2 – Quản lý và nhập dữ liệu ảnh (P2)
 
@@ -36,13 +36,13 @@ Nghiên cứu viên huấn luyện lại mô hình trên máy, đánh giá trên
 
 Hội đồng hoặc người đọc xem bên trong M4, ablation, kết quả thí nghiệm và so sánh với công trình đã công bố.
 
-**Kiểm thử độc lập**: gọi `/api/anatomy`, `/api/ablation`, `/api/mix`, `/api/related`.
+**Kiểm thử độc lập**: mở các trang Bên trong M4, Ablation, Kết quả thực nghiệm, Đối chiếu nghiên cứu và thấy đủ dữ liệu.
 
 ### Trường hợp biên
 
 - Ảnh màu hoặc ảnh có kích thước lạ: chuyển sang thang xám, đệm viền giữ tỉ lệ, trả mặt nạ đúng kích thước gốc.
-- Ảnh nhỏ hơn 16×16: từ chối với mã 400.
-- Đang huấn luyện mà có yêu cầu thứ hai: từ chối với mã 409.
+- Ảnh nhỏ hơn 16×16: từ chối kèm thông báo.
+- Đang huấn luyện mà có yêu cầu thứ hai: từ chối, báo đang bận.
 - Mô hình M4-STU gặp ảnh STU: không tính vào đánh giá vì mô hình đã học chính các ảnh đó.
 
 ## Yêu cầu
@@ -51,7 +51,7 @@ Hội đồng hoặc người đọc xem bên trong M4, ablation, kết quả th
 
 **Phân đoạn (câu chuyện 1)**
 
-- **FR-01** (Cao): KHI người dùng gửi ảnh PNG, JPG hoặc BMP (xám hoặc màu, kích thước bất kỳ) hoặc chọn ảnh trong CSDL, hệ thống PHẢI nhận ảnh đó; KHI tệp hỏng hoặc thiếu ảnh, hệ thống PHẢI trả mã 400 kèm thông báo rõ ràng.
+- **FR-01** (Cao): KHI người dùng gửi ảnh PNG, JPG hoặc BMP (xám hoặc màu, kích thước bất kỳ) hoặc chọn ảnh trong CSDL, hệ thống PHẢI nhận ảnh đó; KHI tệp hỏng hoặc thiếu ảnh, hệ thống PHẢI từ chối kèm thông báo rõ ràng.
 - **FR-02** (Cao): Hệ thống PHẢI cho chọn mô hình (M1–M4, M4-MIX, M4-BUSI, M4-STU, mô hình huấn luyện trên web) và ngưỡng xác suất; NẾU ngưỡng nằm ngoài 0,05–0,95 THÌ hệ thống PHẢI kẹp về khoảng đó.
 - **FR-03** (Cao): KHI phân đoạn xong, hệ thống PHẢI trả mặt nạ đúng kích thước gốc, lớp phủ, bản đồ xác suất và bản đồ attention của từng cổng AG1–AG4 (với mô hình có attention).
 - **FR-04** (TB): KHI bật hậu xử lý, hệ thống PHẢI giữ vùng liên thông lớn nhất; với mô hình có tham số hậu xử lý, PHẢI bỏ vùng quá nhỏ hoặc có xác suất đỉnh thấp.
@@ -62,7 +62,7 @@ Hội đồng hoặc người đọc xem bên trong M4, ablation, kết quả th
 - **FR-09** (TB): Hệ thống PHẢI tạo phiếu kết quả vừa một trang A4, luôn có dòng "chỉ dùng cho nghiên cứu".
     Kiểm tra thủ công: bấm "Phiếu kết quả", in thử ra PDF khổ A4, xem dòng cảnh báo ở chân phiếu.
 - **FR-10** (TB): KHI người dùng chọn so sánh, hệ thống PHẢI chạy mọi mô hình trên cùng một ảnh kèm độ đồng thuận và thử độ bền ở 5 mức nhiễu.
-- **FR-13** (TB): KHI người dùng gửi tối đa 100 ảnh, hệ thống PHẢI phân đoạn tất cả, bỏ qua tệp hỏng và trả tệp ZIP gồm mặt nạ, lớp phủ, `ket_qua.csv`.
+- **FR-13** (TB): KHI người dùng gửi tối đa 100 ảnh, hệ thống PHẢI phân đoạn tất cả, bỏ qua tệp hỏng và trả một tệp nén gồm mặt nạ, lớp phủ và bảng kết quả.
 - **FR-14** (Cao): Hệ thống PHẢI liệt kê ca đã lưu theo trang, lọc theo mô hình, xóa từng ca hoặc xóa tất cả và xuất CSV.
 
 **Giải thích mô hình (câu chuyện 4)**
@@ -75,14 +75,14 @@ Hội đồng hoặc người đọc xem bên trong M4, ablation, kết quả th
 - **FR-15** (Cao): KHI chạy lần đầu, hệ thống PHẢI tự tạo CSDL và bộ ảnh mô phỏng kèm mặt nạ mà không cần Internet.
 - **FR-16** (Cao): Hệ thống PHẢI cho duyệt ảnh theo nguồn, bộ dữ liệu, tập và loại tổn thương, kèm mặt nạ chuẩn.
 - **FR-17** (TB): Hệ thống PHẢI cho thêm ảnh, chuyển tập, xóa ảnh người dùng thêm; NẾU người dùng xóa ảnh mẫu THÌ hệ thống PHẢI từ chối.
-- **FR-18** (Cao): KHI nhập bộ ảnh thật, hệ thống PHẢI loại ảnh gần trùng bằng dHash (Hamming ≤ 4) trong và giữa các bộ, chia 70/10/20 theo bệnh nhân, phân tầng theo loại và ghi giấy phép.
-- **FR-19** (Cao): KHI có `results/mix_split.json`, hệ thống PHẢI chia đúng như thí nghiệm R4; ảnh không có trong bảng vào tập huấn luyện.
+- **FR-18** (Cao): KHI nhập bộ ảnh thật, hệ thống PHẢI loại ảnh gần trùng (băm cảm nhận khác nhau không quá 4 bit) trong và giữa các bộ, chia 70/10/20 theo bệnh nhân, phân tầng theo loại và ghi giấy phép.
+- **FR-19** (Cao): KHI có bảng chia của thí nghiệm R4, hệ thống PHẢI chia tập đúng như thí nghiệm; ảnh không có trong bảng vào tập huấn luyện.
 - **FR-20** (TB): Hệ thống PHẢI theo dõi số ảnh thật có mặt nạ so với mục tiêu 10.000 ảnh và thống kê theo bộ, loại, tập.
 
 **Huấn luyện và đánh giá (câu chuyện 3)**
 
 - **FR-21** (Cao): KHI người dùng bắt đầu huấn luyện, hệ thống PHẢI chạy nền, báo loss và Dice theo epoch và cho dừng giữa chừng.
-- **FR-22** (Cao): TRONG KHI đang huấn luyện, hệ thống PHẢI từ chối yêu cầu huấn luyện thứ hai bằng mã 409.
+- **FR-22** (Cao): TRONG KHI đang huấn luyện, hệ thống PHẢI từ chối yêu cầu huấn luyện thứ hai và báo đang bận.
 - **FR-23** (TB): KHI huấn luyện xong, hệ thống PHẢI lưu mô hình, cho dùng ngay và cho xóa lượt huấn luyện.
 - **FR-24** (Cao): KHI người dùng đánh giá, hệ thống PHẢI trả Dice, IoU, Precision, Recall, HD95, thời gian mỗi ảnh và lưu vào CSDL.
 - **FR-25** (Cao): Hệ thống KHÔNG ĐƯỢC đánh giá mô hình tinh chỉnh trên STU (M4-STU) bằng chính các ảnh STU.
@@ -91,12 +91,29 @@ Hội đồng hoặc người đọc xem bên trong M4, ablation, kết quả th
 
 **Trang nghiên cứu (câu chuyện 4)**
 
-- **FR-27** (TB): Hệ thống PHẢI hiển thị kết quả thí nghiệm R1–R4 và E1–E6 từ `results/*.json`, gồm kiểm định Wilcoxon.
+- **FR-27** (TB): Hệ thống PHẢI hiển thị kết quả thí nghiệm R1–R4 và E1–E6 đúng như tệp kết quả đã lưu, gồm kiểm định Wilcoxon.
 - **FR-28** (TB): Hệ thống PHẢI có trang Đối chiếu nghiên cứu với bối cảnh y học có nguồn, so sánh công trình, danh mục bộ dữ liệu, đề tài GitHub tương tự.
 - **FR-29** (Thấp): Hệ thống PHẢI mô tả các mô hình và luồng xử lý một ảnh.
     Kiểm tra thủ công: mở trang Mô hình & phương pháp, xem đủ bốn mô hình và sơ đồ luồng xử lý.
 - **FR-30** (TB): Hệ thống PHẢI có chế độ sáng/tối và dùng được ở màn hình rộng 390–1920 điểm ảnh.
     Kiểm tra thủ công: chụp màn hình Playwright ở 390 và 1600 điểm ảnh, sáng và tối; không có thanh cuộn ngang.
+
+### Yêu cầu phi chức năng
+
+- **NFR-01** (Cao): Hệ thống PHẢI suy luận một ảnh trong ≤ 100 ms trên CPU 2 nhân và hiển thị kết quả phân đoạn trong ≤ 2 s.
+- **NFR-02** (Cao): Sau khi cài đặt, hệ thống PHẢI hoạt động đầy đủ khi ngắt mạng; giao diện KHÔNG ĐƯỢC tải tài nguyên nào từ Internet.
+- **NFR-03** (Cao): Hệ thống PHẢI mặc định chỉ nhận kết nối từ chính máy đang chạy, không gửi ảnh hay kết quả ra ngoài và từ chối yêu cầu lớn hơn 64 MB.
+- **NFR-04** (Cao): Hệ thống KHÔNG ĐƯỢC lưu họ tên, mã bệnh nhân hay thông tin định danh; người dùng PHẢI xóa được toàn bộ ca đã lưu.
+- **NFR-05** (Cao): Mọi trang và phiếu kết quả PHẢI ghi rõ "công cụ nghiên cứu, không dùng chẩn đoán".
+- **NFR-06** (Cao): Mô hình mặc định cho ảnh thật PHẢI đạt Dice ≥ 0,80 trên tập kiểm tra ảnh thật gộp có trong gói và trên STU.
+- **NFR-07** (TB): Giao diện PHẢI bằng tiếng Việt, thao tác chính ≤ 3 lần nhấp từ trang Tổng quan, dùng được ở chế độ sáng và tối, rộng 390–1920 điểm ảnh, không tràn ngang.
+    Kiểm tra thủ công: chạy Playwright qua 11 trang ở 390 và 1600 điểm ảnh, sáng và tối; đếm số lần nhấp từ Tổng quan tới Phân đoạn, Hàng loạt, Phiếu kết quả.
+- **NFR-08** (Cao): KHI gặp tệp hỏng, hệ thống PHẢI báo lỗi dễ hiểu và tiếp tục chạy; mọi ca kiểm thử tự động và bước kiểm tra chéo đặc tả PHẢI đạt trước mỗi bản phát hành.
+- **NFR-09** (TB): Hệ thống PHẢI chạy trên Windows, Linux, macOS với Python ≥ 3.10 và trên Chrome, Edge, Firefox hiện hành.
+    Kiểm tra thủ công: quy trình tích hợp liên tục chạy bộ kiểm thử trên Ubuntu và Windows; macOS và ba trình duyệt kiểm tra bằng tay trước bản phát hành.
+- **NFR-10** (TB): Mã nguồn PHẢI chia mô-đun; thêm mô hình bằng cách đặt tệp trọng số vào thư mục mô hình; mỗi thí nghiệm tái lập được bằng một lệnh.
+    Kiểm tra thủ công: đặt một tệp trọng số mới vào thư mục mô hình thật, khởi động lại, thấy mô hình trong danh sách; đối chiếu lệnh tái lập trong README.
+- **NFR-11** (Cao): Hệ thống PHẢI chỉ dùng bộ dữ liệu có giấy phép phù hợp, ghi nguồn từng ảnh, và KHÔNG ĐƯỢC phân phối lại bộ có giấy phép chưa rõ.
 
 ### Thực thể chính
 
@@ -106,9 +123,9 @@ Hội đồng hoặc người đọc xem bên trong M4, ablation, kết quả th
 
 ## Tiêu chí thành công
 
-- **SC-01**: M4-MIX đạt Dice ≥ 0,80 trên tập kiểm tra ảnh thật gộp và trên STU. Đo bằng: `python mix_experiments.py --final M4-R` → `results/mix_results.json`.
-- **SC-02**: Suy luận một ảnh 96×96 trên CPU 2 nhân ≤ 100 ms. Đo bằng: trường `inference_ms` của `/api/segment`.
-- **SC-03**: Mọi chức năng chạy được khi ngắt mạng. Đo bằng: kiểm tra không có URL ngoài trong `templates/` và `static/`.
+- **SC-01**: Trên ảnh siêu âm thật chưa từng học, vùng khối u do phần mềm khoanh trùng với vùng bác sĩ vẽ ở mức Dice trung bình ≥ 0,80, cả với ảnh cùng nguồn thiết bị và với ảnh từ một bệnh viện khác.
+- **SC-02**: Người dùng nhận kết quả phân đoạn một ảnh trong vòng 2 giây trên máy tính phổ thông không có GPU.
+- **SC-03**: Người dùng dùng được mọi chức năng khi máy không có Internet.
 
 ## Giả định
 

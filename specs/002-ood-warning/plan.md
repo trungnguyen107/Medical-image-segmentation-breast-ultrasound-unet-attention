@@ -67,6 +67,20 @@ tests/test_ood.py   # mới
 4. `ood.assess(model_id, đặc trưng, kết quả bước 2)` → dict `ood`.
 5. `/api/segment` trả `ood`; `/api/batch` ghi `muc_khac_la`, `diem_khac_la`.
 
+## Kiểm chứng yêu cầu và tiêu chí thành công
+
+Mỗi tiêu chí thành công có một ca kiểm thử đọc kết quả đo đã lưu và tự so với ngưỡng (không tin cờ `passed` trong tệp). Ca kiểm thử mang dấu `@pytest.mark.req("SC-xx@002")`.
+
+| Tiêu chí | Lệnh đo | Tệp kết quả, trường | Ca kiểm thử |
+| --- | --- | --- | --- |
+| SC-01 | `python ood_eval.py` | `results/ood_results.json`, `heldout.out_rate` ≤ 0,05 | `test_success_criteria.py::test_sc01_002_false_alarm` |
+| SC-02 | như trên | `non_ultrasound.out_rate` ≥ 0,95 | `test_sc02_002_non_ultrasound` |
+| SC-03 | như trên | `overhead_ms.p95` ≤ 5 | `test_sc03_002_overhead` (đo lại trực tiếp trong ca kiểm thử) |
+| SC-04 | như trên | `dice_flagged.mean` < `dice_unflagged.mean` | `test_sc04_002_flags_weak_cases` |
+| Bảng phương án (research.md) | `python ood_eval.py --compare` | `results/ood_compare.json` | `test_research_table_matches_results` |
+
+FR-32 (phần giao diện) được kiểm bằng Playwright trong `tests/test_ui_ood.py`; ca này tự bỏ qua nếu máy chưa cài trình duyệt Playwright.
+
 ## Theo dõi độ phức tạp
 
 Không có vi phạm hiến chương.

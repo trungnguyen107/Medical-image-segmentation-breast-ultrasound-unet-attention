@@ -16,16 +16,17 @@ Tệp sinh ra: `weights/final/M1.ood.npz` … `weights/real/M4-MIX.ood.npz`, `re
 
 ```bash
 python ood_eval.py          # ghi results/ood_results.json và in SC-01…SC-04
+python ood_eval.py --compare   # tái lập bảng 6 phương án của research.md → results/ood_compare.json
 ```
 
 ## Kiểm thử
 
 ```bash
-python -m pytest -q tests/test_ood.py
+python -m pytest -q tests/test_ood.py tests/test_success_criteria.py
 python tools/spec_check.py
 ```
 
-## Kiểm tra bằng tay (FR-32)
+## Kiểm tra bằng tay (FR-32; đã có ca Playwright tự động `test_ood_warning_shown_in_ui_and_report`)
 
 1. `run_web.bat`, mở trang Phân đoạn.
 2. Tải lên một ảnh chụp màu bất kỳ → khung cảnh báo màu hổ phách "Ảnh lạ" xuất hiện cạnh mức tin cậy.

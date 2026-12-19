@@ -2,7 +2,7 @@
 
 ## `POST /api/segment`
 
-Đầu vào không đổi. Đầu ra thêm trường `ood` (luôn có mặt):
+Đầu vào không đổi. Đầu ra thêm trường `ood` (luôn có mặt). Số trong ví dụ chỉ để minh họa:
 
 ```json
 {
@@ -14,7 +14,8 @@
     "t95": 27.9,
     "t99": 31.4,
     "color_frac": 0.0,
-    "message": "Ảnh này khác xa dữ liệu mô hình đã học (điểm khác lạ cao hơn 99% ảnh tham chiếu). Kết quả phân đoạn có thể sai – hãy kiểm tra bằng mắt."
+    "message": "Ảnh này khác xa dữ liệu mô hình đã học (điểm khác lạ cao hơn 99% ảnh tham chiếu). Kết quả phân đoạn có thể sai – hãy kiểm tra bằng mắt.",
+    "ms": 0.4
   }
 }
 ```
@@ -25,6 +26,6 @@
 
 ## `POST /api/batch`
 
-- Mỗi phần tử `rows[i]` có thêm `ood` (cùng cấu trúc như trên).
+- Mỗi phần tử `rows[i]` có thêm `ood` (cùng cấu trúc như trên, không có `ms`).
 - `ket_qua.csv` thêm hai cột cuối: `muc_khac_la` (`in` / `borderline` / `out` / `unknown`) và `diem_khac_la` (số hoặc rỗng).
 - `summary` thêm `ood_out` – số ảnh mức `out`.

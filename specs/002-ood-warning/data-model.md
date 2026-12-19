@@ -28,6 +28,11 @@ Quy tắc: nếu tệp thiếu trường, `dim` khác số chiều đặc trưng
 | `t95`, `t99` | float \| null | hai ngưỡng của mô hình |
 | `color_frac` | float | tỉ lệ điểm ảnh bão hòa màu của ảnh gốc |
 | `message` | str \| null | câu cảnh báo tiếng Việt khi `level` là `borderline` hoặc `out` |
+| `ms` | float | thời gian của bước đánh giá khác lạ (ms); chỉ có trong `/api/segment` |
+
+Định nghĩa "điểm ảnh có màu rõ" (FR-33): trong không gian HSV của OpenCV, độ bão hòa S > 64 và độ sáng V > 40 (thang 0–255). `color_frac` là tỉ lệ các điểm ảnh này.
+
+Tên hiển thị: `in` – bình thường; `borderline` – "Ảnh hơi khác dữ liệu đã học"; `out` – "Ảnh lạ – kết quả có thể sai"; `unknown` – chưa xác định.
 
 Chuyển mức:
 
