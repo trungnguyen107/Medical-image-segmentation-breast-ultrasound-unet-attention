@@ -123,3 +123,30 @@ def test_split_map_follows_experiment():
     assert st["imported"] == 6
     got = {os.path.basename(r["filename"]): r["split"] for r in db.q("SELECT filename, split FROM images WHERE dataset='mapped'")}
     assert got == {**smap, "b5.png": "train"}
+
+
+# ---- lỗi do quy trình tích hợp liên tục (sdd-gate) phát hiện trên Ubuntu và Windows, 2026-12-19 ----
+@pytest.mark.req("FR-18")
+def test_manifest_same_name_in_image_and_mask_folders(monkeypatch):
+    """Ảnh img/p0.png và mặt nạ msk/p0.png trùng tên: bảng kê chỉ ghi mã "p0". Trước đây ảnh được tìm theo thứ tự
+    os.walk, nên trên hệ tệp duyệt msk/ trước (ext4 trên máy CI) mặt nạ bị nhận nhầm làm ảnh."""
+    root = os.path.join(_tmp, "samename")
+    img, m, _ = D.make_sample(4321, kind="benign", size=96)
+    _write(f"{root}/img/p0.png", img); _write(f"{root}/msk/p0.png", m * 255)
+    with open(f"{root}/meta.csv", "w", newline="", encoding="utf8") as fh:
+        fh.write("ID,Mask,Pathology\np0,msk/p0.png,Benign\n")
+    real_walk = os.walk
+    monkeypatch.setattr(RD.os, "walk", lambda r: sorted(real_walk(r), key=lambda t: "msk" not in t[0]))  # msk/ trước
+    items = RD._scan_manifest(root, f"{root}/meta.csv")
+    assert items[0]["image"].replace("\\", "/").endswith("img/p0.png")
+    assert items[0]["masks"][0].replace("\\", "/").endswith("msk/p0.png")
+
+
+@pytest.mark.req("NFR-09")
+def test_relpath_across_windows_drives(monkeypatch):
+    """Windows: thư mục tạm ở C:\\ còn mã ở D:\\ làm os.path.relpath báo ValueError (máy CI Windows)."""
+    def boom(*a, **k):
+        raise ValueError("path is on mount 'C:', start on mount 'D:'")
+    monkeypatch.setattr(db.os.path, "relpath", boom)
+    p = os.path.join(_tmp, "x.pt")
+    assert db.relpath(p) == os.path.abspath(p)

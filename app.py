@@ -277,7 +277,7 @@ def results_files(name):
 @app.route("/api/health")
 def api_health():
     return jsonify(status="ok", models=len(list_models()), torch=torch.__version__, threads=torch.get_num_threads(),
-                   training=trainer.busy(), db=os.path.relpath(db.DB_PATH, ROOT))
+                   training=trainer.busy(), db=db.relpath(db.DB_PATH))
 
 
 @app.route("/api/models")

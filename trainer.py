@@ -66,7 +66,7 @@ def _run(rid, cfg):
         os.makedirs(USER_W, exist_ok=True)
         wpath = os.path.join(USER_W, f"run_{rid}.pt")
         hist, best, best_ep = [], -1.0, 0
-        db.update("runs", rid, dict(params=params, weights=os.path.relpath(wpath, ROOT), message="Đang huấn luyện…"))
+        db.update("runs", rid, dict(params=params, weights=db.relpath(wpath), message="Đang huấn luyện…"))
         nb = max(1, len(dl))
         for ep in range(1, cfg["epochs"] + 1):
             model.train(); tl = 0.0

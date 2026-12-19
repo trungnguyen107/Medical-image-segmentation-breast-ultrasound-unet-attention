@@ -60,6 +60,8 @@ Lần rà soát đối chiếu repo với các bước của Spec Kit; chi tiế
 - [x] T025 Bổ sung trường `ms` vào data-model.md và hợp đồng (mã đã trả trường này nhưng tài liệu thiếu) (FR-31)
 - [x] T026 Mở rộng `tools/spec_check.py`: SC, NFR, FR ↔ nhiệm vụ, checklist, cảnh báo chi tiết cài đặt
 - [x] T027 Quy trình tích hợp liên tục chạy kiểm thử và spec_check trên Ubuntu và Windows
+- [x] T028 Sửa lỗi CI phát hiện: bảng kê nhận nhầm mặt nạ làm ảnh khi ảnh và mặt nạ trùng tên ở hai thư mục (phụ thuộc thứ tự os.walk) – ca kiểm thử đỏ trước, rồi sửa `real_data.py`
+- [x] T029 Sửa lỗi CI phát hiện: đường dẫn khác ổ đĩa trên Windows làm `/api/health` và huấn luyện lỗi – ca kiểm thử đỏ trước, rồi thêm `db.relpath`
 
 ## Phụ thuộc
 

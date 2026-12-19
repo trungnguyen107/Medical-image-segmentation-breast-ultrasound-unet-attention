@@ -14,6 +14,14 @@ DATA = os.path.join(ROOT, "data")
 DB_PATH = os.path.join(DATA, "app.db")
 _local = threading.local()
 
+
+def relpath(p, start=None):
+    """Đường dẫn tương đối so với thư mục dự án; nếu khác ổ đĩa (Windows: ổ C và ổ D) thì giữ đường dẫn tuyệt đối."""
+    try:
+        return os.path.relpath(p, start or ROOT)
+    except ValueError:
+        return os.path.abspath(p)
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS images(
   id INTEGER PRIMARY KEY AUTOINCREMENT,

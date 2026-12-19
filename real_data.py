@@ -125,6 +125,12 @@ def _scan_folders(root):
     return items
 
 
+def _mask_like(rel):
+    """Đường dẫn (tương đối) có dấu hiệu là mặt nạ: thư mục hoặc tên chứa mask/msk/label/gt/annotation."""
+    parts = rel.replace("\\", "/").lower().split("/")
+    return any(any(w in x for w in ("mask", "msk", "label", "annot")) or x in ("gt", "groundtruth") for x in parts)
+
+
 def _scan_manifest(root, manifest):
     with open(manifest, encoding="utf-8-sig", newline="") as fh:
         rd = csv.DictReader(fh); cols = {c.lower().strip(): c for c in (rd.fieldnames or [])}
@@ -136,7 +142,7 @@ def _scan_manifest(root, manifest):
             ref = (row[pick["image"]] or "").strip()
             if not ref:
                 continue
-            def resolve(v):
+            def resolve(v, role="image"):
                 nonlocal index
                 if not v:
                     return None
@@ -148,16 +154,20 @@ def _scan_manifest(root, manifest):
                     for dp, _, fs in os.walk(root):
                         for f in fs:
                             if _is_img(f):
-                                index.setdefault(os.path.splitext(f)[0].lower(), os.path.join(dp, f))
-                return index.get(os.path.splitext(os.path.basename(v))[0].lower())
+                                index.setdefault(os.path.splitext(f)[0].lower(), []).append(os.path.join(dp, f))
+                cands = sorted(index.get(os.path.splitext(os.path.basename(v))[0].lower(), []))
+                # ảnh và mặt nạ có thể trùng tên ở hai thư mục (img/p1.png, msk/p1.png): chọn theo vai trò,
+                # không phụ thuộc thứ tự os.walk (khác nhau giữa các hệ tệp)
+                pref = [c for c in cands if _mask_like(os.path.relpath(c, root)) == (role == "mask")]
+                return (pref or cands or [None])[0]
             ip = resolve(ref)
             if not ip:
                 continue
-            mp = resolve((row[pick["mask"]] or "").strip()) if pick["mask"] else None
+            mp = resolve((row[pick["mask"]] or "").strip(), "mask") if pick["mask"] else None
             if not mp:                                  # thử quy ước tên: mask_<mã> hoặc <mã>_mask
                 stem = os.path.splitext(os.path.basename(ip))[0]
                 for cand in (stem + "_mask", "mask_" + stem, stem.replace("bus_", "mask_")):
-                    mp = resolve(cand)
+                    mp = resolve(cand, "mask")
                     if mp:
                         break
             lab = norm_label(row[pick["label"]]) if pick["label"] else None

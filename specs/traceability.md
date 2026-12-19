@@ -2,7 +2,7 @@
 
 Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 
-54 mục (FR, NFR, SC): 47 có ca kiểm thử tự động, 7 kiểm tra thủ công, 0 chưa có. Lỗi: 0. Cảnh báo: 0.
+54 mục (FR, NFR, SC): 48 có ca kiểm thử tự động, 6 kiểm tra thủ công, 0 chưa có. Lỗi: 0. Cảnh báo: 0.
 
 | Mã | Đặc tả | Ưu tiên | Ca kiểm thử | Nhiệm vụ |
 | --- | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 | FR-15 | 001-sonoseg-core | Cao | `test_api.py::test_health_models_stats` |  |
 | FR-16 | 001-sonoseg-core | Cao | `test_api.py::test_images_and_detail` |  |
 | FR-17 | 001-sonoseg-core | TB | `test_api.py::test_upload_to_db_and_delete` |  |
-| FR-18 | 001-sonoseg-core | Cao | `test_api.py::test_import_stu_real_split`<br>`test_real_data.py::test_import_folders_dedup_and_progress`<br>`test_real_data.py::test_cross_dataset_duplicates_skipped`<br>`test_real_data.py::test_patient_level_split_and_holdout`<br>`test_real_data.py::test_load_split_real_excludes_synthetic_and_stu`<br>`test_real_data.py::test_label_normalisation_and_errors` |  |
+| FR-18 | 001-sonoseg-core | Cao | `test_api.py::test_import_stu_real_split`<br>`test_real_data.py::test_import_folders_dedup_and_progress`<br>`test_real_data.py::test_cross_dataset_duplicates_skipped`<br>`test_real_data.py::test_patient_level_split_and_holdout`<br>`test_real_data.py::test_load_split_real_excludes_synthetic_and_stu`<br>`test_real_data.py::test_label_normalisation_and_errors`<br>`test_real_data.py::test_manifest_same_name_in_image_and_mask_folders` |  |
 | FR-19 | 001-sonoseg-core | Cao | `test_real_data.py::test_split_map_follows_experiment` |  |
 | FR-20 | 001-sonoseg-core | TB | `test_api.py::test_real_progress_and_origin_filter`<br>`test_real_data.py::test_import_folders_dedup_and_progress` |  |
 | FR-21 | 001-sonoseg-core | Cao | `test_api.py::test_train_short_run`<br>`test_api.py::test_train_can_stop_and_eval_reports_time_hd95` |  |
@@ -50,7 +50,7 @@ Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 | NFR-06 | 001-sonoseg-core | Cao | `test_success_criteria.py::test_sc01_001_web_model_accuracy` |  |
 | NFR-07 | 001-sonoseg-core | TB | thủ công: chạy Playwright qua 11 trang ở 390 và 1600 điểm ảnh, sáng và tối; đếm số lần nhấp từ Tổng quan tới Phân đoạn, Hàng loạt, Phiếu kết quả. |  |
 | NFR-08 | 001-sonoseg-core | Cao | `test_api.py::test_segment_upload_rgb_and_errors` |  |
-| NFR-09 | 001-sonoseg-core | TB | thủ công: quy trình tích hợp liên tục chạy bộ kiểm thử trên Ubuntu và Windows; macOS và ba trình duyệt kiểm tra bằng tay trước bản phát hành. |  |
+| NFR-09 | 001-sonoseg-core | TB | `test_real_data.py::test_relpath_across_windows_drives` |  |
 | NFR-10 | 001-sonoseg-core | TB | thủ công: đặt một tệp trọng số mới vào thư mục mô hình thật, khởi động lại, thấy mô hình trong danh sách; đối chiếu lệnh tái lập trong README. |  |
 | NFR-11 | 001-sonoseg-core | Cao | `test_success_criteria.py::test_nfr11_no_unlicensed_dataset_in_repo` |  |
 | SC-01@001 | 001-sonoseg-core |  | `test_success_criteria.py::test_sc01_001_web_model_accuracy` |  |
@@ -66,4 +66,4 @@ Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 | Đặc tả | Trạng thái | Nhiệm vụ xong / tổng | Checklist đạt / tổng |
 | --- | --- | --- | --- |
 | 001-sonoseg-core | Đã triển khai, giữ làm nguồn sự thật | 0 / 0 | 10 / 10 |
-| 002-ood-warning | Đã triển khai | 27 / 27 | 16 / 16 |
+| 002-ood-warning | Đã triển khai | 29 / 29 | 16 / 16 |
