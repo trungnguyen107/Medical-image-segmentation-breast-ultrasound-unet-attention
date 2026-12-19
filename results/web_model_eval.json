@@ -1,0 +1,52 @@
+{
+ "model": "M4-MIX",
+ "size": 96,
+ "tta": true,
+ "note": "BUSI không có trong gói; gộp = BUS-BRA + BrEaST",
+ "test": {
+  "busbra": {
+   "n": 363,
+   "n_lesion": 363,
+   "dice": 0.8553,
+   "dice_sd": 0.1727,
+   "iou": 0.7742,
+   "hd95": 4.7258,
+   "good": 312,
+   "fp_rate": null,
+   "dice_benign": 0.8668,
+   "dice_malignant": 0.83
+  },
+  "breast": {
+   "n": 51,
+   "n_lesion": 51,
+   "dice": 0.7917,
+   "dice_sd": 0.2391,
+   "iou": 0.7003,
+   "hd95": 5.143,
+   "good": 38,
+   "fp_rate": null,
+   "dice_benign": 0.7848,
+   "dice_malignant": 0.8
+  },
+  "stu": {
+   "n": 42,
+   "n_lesion": 42,
+   "dice": 0.8859,
+   "dice_sd": 0.0864,
+   "iou": 0.8041,
+   "hd95": 4.8639,
+   "good": 37,
+   "fp_rate": null
+  },
+  "busbra+breast": {
+   "n": 414,
+   "n_lesion": 414,
+   "dice": 0.8475,
+   "dice_sd": 0.1834,
+   "iou": 0.7651,
+   "hd95": 4.7772,
+   "good": 350,
+   "fp_rate": null
+  }
+ }
+}

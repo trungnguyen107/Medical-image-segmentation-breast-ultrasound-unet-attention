@@ -123,7 +123,7 @@ BUSI (Ai Cập, giữ đúng cách chia R3) + BUS-BRA (Brazil, 1.834 ảnh / 1.0
 - **Dữ liệu quan trọng hơn kiến trúc.** Cùng M4-R, học 3 bộ thay vì chỉ BUSI: Dice gộp 0,717 → 0,841 (Δ = +0,124, Wilcoxon p < 0,001, 418/530 ảnh tốt hơn); STU 0,846 → 0,885 (Δ = +0,039, p < 0,001, 31/42 ảnh).
 - Khi đủ dữ liệu, M4-R hơn U-Net (Δ = +0,005, p < 0,001, 296/530 ảnh) và Attention U-Net (Δ = +0,006, p = 0,011) trên tập gộp; ngang U-Net + CBAM (Δ = −0,002, p = 0,56). Chênh lệch nhỏ, một hạt.
 
-Trọng số web **M4-MIX** là một lượt huấn luyện lại cùng cấu hình (trên CPU kết quả không lặp lại tuyệt đối): BUSI 0,775 · BUS-BRA 0,855 · BrEaST 0,792 · gộp 0,832 · STU 0,886.
+Trọng số web **M4-MIX** là một lượt huấn luyện lại cùng cấu hình (trên CPU kết quả không lặp lại tuyệt đối): BUSI 0,775 · BUS-BRA 0,855 · BrEaST 0,792 · gộp 0,832 · STU 0,886. Phần không cần BUSI tái lập được bằng `python evaluate_web_model.py` → `results/web_model_eval.json` (BUS-BRA 0,855 · BrEaST 0,792 · BUS-BRA + BrEaST 0,848 · STU 0,886).
 
 Chạy lại: `python fetch_data.py` (hoặc `--mirror`), giải nén BUSI vào `data/external/Dataset_BUSI_with_GT`, rồi `python mix_experiments.py --epochs 40` (khoảng 70 phút trên CPU 2 nhân) và `python mix_experiments.py --final M4-R` để lưu `weights/real/M4-MIX.pt`.
 
@@ -142,10 +142,11 @@ Giao thức khác nhau (đồ án lọc ảnh trùng, không tính ảnh bình t
 
 Từ 12/2026 dự án theo quy trình của [GitHub Spec Kit](https://github.com/github/spec-kit): hiến chương → đặc tả → làm rõ → kế hoạch → nhiệm vụ → kiểm tra chéo → viết mã. Chi tiết: [`specs/README.md`](specs/README.md).
 
-- [`.specify/memory/constitution.md`](.specify/memory/constitution.md): 7 nguyên tắc bất biến (đặc tả là nguồn sự thật, kiểm thử trước, trung thực khoa học, offline, an toàn, nhẹ, tái lập).
-- [`specs/001-sonoseg-core`](specs/001-sonoseg-core/spec.md): FR-01…FR-30 của SRS viết lại theo cú pháp EARS. Lần chạy `tools/spec_check.py` đầu tiên tìm ra 4 yêu cầu chưa có kiểm thử (FR-04, FR-25, FR-27, FR-28); đã bổ sung.
+- [`.specify/memory/constitution.md`](.specify/memory/constitution.md): 7 nguyên tắc bất biến (đặc tả là nguồn sự thật, kiểm thử trước, trung thực khoa học, offline, an toàn, nhẹ, tái lập), phiên bản 1.1.0.
+- [`specs/001-sonoseg-core`](specs/001-sonoseg-core/spec.md): FR-01…FR-30 và NFR-01…NFR-11 của SRS viết lại theo cú pháp EARS. Lần chạy `tools/spec_check.py` đầu tiên tìm ra 4 yêu cầu chưa có kiểm thử (FR-04, FR-25, FR-27, FR-28); đã bổ sung.
+- [`specs/audit-2026-12-19.md`](specs/audit-2026-12-19.md): rà soát quy trình so với Spec Kit – 12 lỗ hổng (ca kiểm thử gắn mã nhưng không khẳng định yêu cầu, số liệu không tái lập, thiếu NFR/SC, thiếu checklist, không có cổng tự động) và cách sửa.
 - [`specs/002-ood-warning`](specs/002-ood-warning/spec.md): tính năng đầu tiên làm trọn quy trình – **cảnh báo khi ảnh đầu vào khác xa dữ liệu mô hình đã học**. Lịch sử git giữ đúng thứ tự đặc tả → kế hoạch → kiểm thử đỏ → mã.
-- `python tools/spec_check.py --write` đối chiếu 36 yêu cầu với ca kiểm thử, sinh [`specs/traceability.md`](specs/traceability.md).
+- `python tools/spec_check.py --write` đối chiếu 54 mục (36 FR, 11 NFR, 7 SC) với 50 ca kiểm thử, nhiệm vụ và checklist, sinh [`specs/traceability.md`](specs/traceability.md). Quy trình GitHub Actions `sdd-gate` chạy bước này và toàn bộ kiểm thử trên Ubuntu và Windows ở mỗi lần đẩy mã.
 
 Kết quả cảnh báo ảnh lạ với M4-MIX (`python ood_eval.py` → `results/ood_results.json`):
 
@@ -231,7 +232,8 @@ python -m pytest -q tests                  # kiểm thử API, chỉ số, bộ 
 | `app.py`, `templates/`, `static/` | Máy chủ Flask và giao diện một trang (biểu đồ SVG tự viết) |
 | `db.py`, `dataset_tools.py`, `manage.py`, `trainer.py` | CSDL SQLite, nhập dữ liệu, huấn luyện nền |
 | `real_data.py` | Nhập ảnh siêu âm thật: loại trùng, chia theo bệnh nhân, giấy phép, theo dõi tiến độ 10.000 ảnh |
-| `ood.py`, `ood_eval.py` | Cảnh báo ảnh lạ: dựng thống kê tham chiếu (`python ood.py build`), đo SC-01…SC-04 |
+| `ood.py`, `ood_eval.py` | Cảnh báo ảnh lạ: dựng thống kê tham chiếu (`python ood.py build`), đo SC-01…SC-04, `--compare` tái lập bảng phương án |
+| `evaluate_web_model.py` | Đánh giá lại M4-MIX trên các tập kiểm tra thật có trong gói |
 | `.specify/`, `specs/`, `tools/spec_check.py` | Hiến chương, đặc tả theo Spec Kit, công cụ đối chiếu yêu cầu ↔ kiểm thử |
 | `weights/final/` | M1–M4 (huấn luyện trên ảnh mô phỏng) và tệp thống kê ảnh lạ `*.ood.npz` |
 | `weights/ablation/` | 5 biến thể ablation (A3, A4, D1–D3) |

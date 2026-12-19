@@ -1,0 +1,32 @@
+# Cổng chất lượng của quy trình phát triển hướng đặc tả (hiến chương, nguyên tắc II):
+# mọi lần đẩy mã và mọi yêu cầu hợp nhất phải qua bước analyze (spec_check) và toàn bộ kiểm thử.
+name: sdd-gate
+on:
+  push:
+  pull_request:
+jobs:
+  analyze-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Bước analyze – đối chiếu đặc tả, kiểm thử, nhiệm vụ
+        run: python tools/spec_check.py
+      - name: Cài thư viện (PyTorch bản CPU)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pytest scikit-learn playwright
+      - name: Cài trình duyệt cho ca kiểm thử giao diện (FR-32)
+        if: matrix.os == 'ubuntu-latest'
+        run: python -m playwright install --with-deps chromium
+      - name: Kiểm thử
+        run: python -m pytest -q tests -rs
