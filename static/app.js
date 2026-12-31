@@ -62,6 +62,68 @@
   $("#themeQuick").addEventListener("click", () => setTheme(curTheme() === "dark" ? "light" : "dark"));
   $$(".theme-sw button").forEach((b) => b.classList.toggle("on", b.dataset.themeSet === curTheme()));
 
+  // ------------------------------------------------------------------ biểu tượng thông tin (đặc tả 003, FR-47)
+  // Chú thích giải thích được thu vào một nút "i" cạnh tiêu đề phần; trỏ chuột, chạm hoặc Tab để đọc.
+  // Không thu: cảnh báo (.warn-note, .ood-warn), phần tử có id (dòng trạng thái), số liệu.
+  const INFO_SRC = [".card-h p", ".card-h > span.muted:not([id])", ".note-s", ".an-h p", ".an-h details.tech",
+    ".strip-legend > span.muted", ".card > p.muted.sm:not([id])", ".tool > .row > p.muted.sm:not([id])"].join(",");
+  const tip = Object.assign(document.createElement("div"), { id: "infoTip", role: "tooltip", hidden: true });
+  document.body.appendChild(tip);
+  let tipFor = null, tipPinned = false;
+  function headOf(src) {
+    const om = src.closest(".om-box");
+    if (om && om.previousElementSibling && om.previousElementSibling.classList.contains("sec-t")) return om.previousElementSibling;
+    const box = src.closest(".an-sec, .card");
+    return box ? box.querySelector(".an-h h3, .card-h h3") : null;
+  }
+  function infoize(root = document) {
+    const groups = new Map();
+    $$(INFO_SRC, root).forEach((el) => {
+      if (el.closest(".warn-note, .ood-warn, #infoTip, .modal") || (el.id && !el.classList.contains("note-s"))) return;
+      const h = headOf(el); if (!h) return;
+      el.classList.add("info-src");
+      if (!groups.has(h)) groups.set(h, []);
+      groups.get(h).push(el);
+    });
+    groups.forEach((els, h) => {
+      const html = els.map((e) => e.matches("details") ? `<span class="tech-t">Chi tiết kỹ thuật</span><p>${[...e.children].filter((c) => c.tagName !== "SUMMARY").map((c) => c.innerHTML).join(" ")}</p>` : `<p>${e.innerHTML}</p>`).join("");
+      let b = h.querySelector(":scope > .info-i");
+      if (!b) {
+        b = Object.assign(document.createElement("button"), { type: "button", className: "info-i", textContent: "i" });
+        b.setAttribute("aria-label", "Thông tin về " + (h.textContent || "phần này").trim());
+        b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-describedby", "infoTip");
+        h.appendChild(b);
+      }
+      b._info = html;
+      if (tipFor === b && !tip.hidden) tip.innerHTML = html;
+    });
+  }
+  function showTip(b) {
+    if (!b || !b._info) return;
+    if (tipFor && tipFor !== b) tipFor.setAttribute("aria-expanded", "false");
+    tipFor = b; tip.innerHTML = b._info; tip.hidden = false; b.setAttribute("aria-expanded", "true");
+    const r = b.getBoundingClientRect(), w = tip.offsetWidth, hgt = tip.offsetHeight;
+    let x = Math.min(innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2)), y = r.bottom + 8;
+    if (y + hgt > innerHeight - 8) y = Math.max(8, r.top - hgt - 8);
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function hideTip() { if (tipFor) tipFor.setAttribute("aria-expanded", "false"); tip.hidden = true; tipFor = null; tipPinned = false; }
+  document.addEventListener("mouseover", (e) => { const b = e.target.closest && e.target.closest(".info-i"); if (b) showTip(b); });
+  document.addEventListener("mouseout", (e) => { const b = e.target.closest && e.target.closest(".info-i"); if (b && !tipPinned && !(e.relatedTarget && b.contains(e.relatedTarget))) hideTip(); });
+  document.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("info-i")) showTip(e.target); });
+  document.addEventListener("focusout", (e) => { if (e.target.classList && e.target.classList.contains("info-i") && !tipPinned) hideTip(); });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest(".info-i");
+    if (b) { e.preventDefault(); e.stopPropagation(); if (tipPinned && tipFor === b) hideTip(); else { showTip(b); tipPinned = true; } return; }
+    if (!tip.hidden && !tip.contains(e.target)) hideTip();
+  }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !tip.hidden) hideTip(); });
+  addEventListener("scroll", () => { if (!tip.hidden && tipFor) { if (tipFor.isConnected) showTip(tipFor); else hideTip(); } }, { passive: true, capture: true });
+  let infoRaf = 0;
+  new MutationObserver(() => { if (!infoRaf) infoRaf = requestAnimationFrame(() => { infoRaf = 0; infoize(); }); })
+    .observe(document.querySelector(".main") || document.body, { childList: true, subtree: true });
+  infoize();
+
   // ------------------------------------------------------------------ điều hướng
   const PAGES = {
     dash: ["Tổng quan", "Bắt đầu từ đây"],
@@ -921,7 +983,7 @@
     const R = S.R || {};
     $("#modelBox").innerHTML = `<div class="card"><div class="card-h"><h3>Các mô hình trong hệ thống</h3><span class="muted sm">${S.models.length} mô hình</span></div><div class="mcards">${S.models.map((m) => `<div class="mcard" style="--c:${mcol(m.id)}"><h4>${m.id} · ${esc(m.name)}</h4><p>${esc(m.desc)}</p><dl><dt>Kiến trúc</dt><dd>${m.type}</dd><dt>Tham số</dt><dd>${m.params ? m.params.toLocaleString("vi-VN") : "–"}</dd><dt>Đầu vào</dt><dd>${m.size}×${m.size}, ${m.base} kênh</dd><dt>Dice kiểm định</dt><dd>${F(m.val_dice, 3)}</dd>${mcardDice(m)}<dt>Nguồn</dt><dd class="wrap">${m.source === "builtin" ? "đồ án" : m.source === "real" ? "tinh chỉnh trên ảnh thật" : "huấn luyện web"}</dd></dl></div>`).join("")}</div></div>
       <div class="card"><div class="card-h"><h3>Luồng xử lý một ảnh</h3></div><div class="pipe">${["Ảnh xám", "Đệm viền giữ tỉ lệ", "Thu nhỏ, chuẩn hóa [0, 1]", "U-Net + Attention", "Sigmoid → xác suất", "Ngưỡng", "Vùng liên thông lớn nhất", "Trả về kích thước gốc", "Chỉ số & lưu CSDL"].map((s) => `<span>${s}</span>`).join(icon("arrow"))}</div></div>
-      <div class="card arch-card"><div class="card-h"><div><h3>Kiến trúc 3D</h3><p class="muted sm">Mỗi khối là một tầng thật của mô hình đã tải: mặt trước theo kích thước ảnh, chiều sâu theo số kênh.</p></div>
+      <div class="card arch-card"><div class="card-h"><div><h3>Kiến trúc 3D</h3><p class="muted sm">Mỗi khối là một tầng thật của mô hình đã tải: mặt trước theo kích thước ảnh, chiều sâu theo số kênh. Kéo để xoay, cuộn để phóng to, trỏ vào khối để xem số liệu; bàn phím: phím mũi tên xoay, Home đặt lại.</p></div>
         <label class="fld inline"><span>Mô hình</span><select class="sel sm" id="archModel">${S.models.filter((m) => m.source !== "trained").map((m) => `<option value="${m.id}" ${m.id === "M4" ? "selected" : ""}>${m.id} · ${esc(m.name)}</option>`).join("")}${S.models.filter((m) => m.source === "trained").map((m) => `<option value="${m.id}">${m.id} · ${esc(m.name)}</option>`).join("")}</select></label></div>
         <div class="arch-wrap"><div class="a3-stage" id="arch3d" aria-label="Kiến trúc 3D"></div><div class="arch-side"><div class="arch-facts" id="archFacts"></div><div class="a3-legend" id="archLegend"></div>
         <p class="note-s">Kích thước khối dùng thang logarit để tầng 96 × 96 × 8 và tầng 6 × 6 × 128 cùng nhìn thấy được; trỏ vào khối để xem số thật. Đầu ra phụ (nét đứt) chỉ dùng khi huấn luyện.</p></div></div></div>
@@ -1079,7 +1141,7 @@
       <div class="${hd.length > 1 ? "" : "off"}"><span>Giám sát sâu</span><b>${hd.length > 1 && hd[0].dice != null ? `${F(hd[0].dice, 2)} → ${F(hd[hd.length - 1].dice, 2)}` : hd.length > 1 ? `${hd.length} đầu ra` : "không có"}</b><small>${hd.length > 1 ? "Dice từ 12×12 đến 96×96" : "chỉ một đầu ra"}</small></div>
     </div>`;
     // 0. ảnh đi qua mô hình trong 3D (đặc tả 003, FR-40)
-    h += `<section class="card an-3d"><div class="card-h"><div><h3>Ảnh này đi qua ${esc(d.model)} – xem 3D</h3><p class="muted sm">Bản đồ đặc trưng và bản đồ cổng chú ý của chính ảnh này được dán lên mặt trước của từng khối, theo đúng đường đi trong mô hình.</p></div></div>
+    h += `<section class="card an-3d"><div class="card-h"><div><h3>Ảnh này đi qua ${esc(d.model)} – xem 3D</h3><p class="muted sm">Bản đồ đặc trưng và bản đồ cổng chú ý của chính ảnh này được dán lên mặt trước của từng khối, theo đúng đường đi trong mô hình. Kéo để xoay, cuộn để phóng to, trỏ vào khối để xem tên tầng.</p></div></div>
       <div class="a3-stage an" id="an3d" aria-label="Kiến trúc 3D có bản đồ đặc trưng"></div><div class="a3-legend" id="anLegend"></div></section>`;
     // 1. mã hóa
     h += `<section class="card an-sec">${head(1, "enc", "Mô hình nhìn thấy gì ở từng tầng?", "Càng xuống sâu, ảnh càng nhỏ nhưng mô hình càng “hiểu” rộng hơn: tầng đầu bắt kết cấu nhiễu đốm, tầng cuối đã khoanh được vùng khối u. Màu nóng là nơi mô hình phản ứng mạnh.", `Ảnh ${esc(d.input_res)} qua 4 khối tích chập (Conv–BN–ReLU ×2), mỗi khối max-pool giảm một nửa kích thước và tăng gấp đôi số kênh. Bản đồ là trung bình |x| theo kênh, chuẩn hóa về 0–1.`)}

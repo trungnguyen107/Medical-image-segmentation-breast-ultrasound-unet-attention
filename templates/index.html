@@ -6,7 +6,7 @@
 <title>SonoSeg · Phân đoạn khối u siêu âm vú</title>
 <meta name="description" content="Phân đoạn khối u trên ảnh siêu âm vú bằng U-Net kết hợp cơ chế Attention.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b76d1'/%3E%3Cpath d='M8 21c3-8 13-8 16 0' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='19' r='3.2' fill='white'/%3E%3C/svg%3E">
-<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark";}catch(e){document.documentElement.dataset.theme="dark";}</script>
 <link rel="stylesheet" href="/static/fonts.css">
 <link rel="stylesheet" href="/static/style.css">
 <script type="importmap">{"imports":{"three":"/static/vendor/three.module.min.js"}}</script>
@@ -210,9 +210,11 @@
             <div class="card-h"><h3>Thiết lập</h3></div>
             <label class="fld">Mô hình<select id="model" class="sel"></select><small id="modelDesc" class="muted"></small></label>
             <label class="fld">Ngưỡng nhị phân hóa <output id="thrv">0,50</output><input type="range" id="thr" min="0.1" max="0.9" step="0.05" value="0.5"></label>
+            <details class="adv" id="segAdv"><summary>Tùy chọn nâng cao</summary>
             <div class="switch-row"><span>Chỉ giữ vùng liên thông lớn nhất</span><label class="switch"><input type="checkbox" id="post" checked><i></i></label></div>
             <div class="switch-row"><span>Lưu ca vào lịch sử</span><label class="switch"><input type="checkbox" id="save" checked><i></i></label></div>
-            <label class="fld">Kích thước điểm ảnh <span class="muted">(mm/px, tùy chọn)</span><input type="text" id="pxmm" class="inp" inputmode="decimal" placeholder="ví dụ 0,1"></label>
+            <label class="fld">Kích thước điểm ảnh <span class="muted">(mm/px, để đổi số đo ra mm)</span><input type="text" id="pxmm" class="inp" inputmode="decimal" placeholder="ví dụ 0,1"></label>
+            </details>
             <button class="btn primary block lg" id="run" disabled><svg><use href="#i-play"/></svg>Phân đoạn<kbd>Enter</kbd></button>
           </div>
         </div>
@@ -349,14 +351,14 @@
           <div class="grid g2 tight">
             <label class="fld">Số epoch <output id="epv">12</output><input type="range" id="tEpochs" min="1" max="60" value="12"></label>
             <label class="fld">Số ảnh huấn luyện <output id="ntv">240</output><input type="range" id="tN" min="24" max="240" step="24" value="240"></label>
-            <label class="fld">Tốc độ học<select id="tLr" class="sel"><option value="0.003">3·10⁻³</option><option value="0.001" selected>1·10⁻³</option><option value="0.0003">3·10⁻⁴</option><option value="0.0001">1·10⁻⁴</option></select></label>
-            <label class="fld">Batch<select id="tBs" class="sel"><option>8</option><option selected>16</option><option>32</option></select></label>
-            <label class="fld">Kích thước ảnh<select id="tSize" class="sel"><option value="64">64×64</option><option value="96" selected>96×96</option><option value="128">128×128</option></select></label>
-            <label class="fld">Kênh cơ sở<select id="tBase" class="sel"><option value="4">4</option><option value="8" selected>8</option><option value="16">16</option></select></label>
-          </div>
+            </div>
           <label class="fld">Nguồn dữ liệu huấn luyện<select id="tData" class="sel"><option value="sample">Ảnh mô phỏng (bộ mẫu)</option><option value="real">Ảnh thật (mọi bộ đã nhập)</option></select></label>
           <div class="switch-row"><span>Tăng cường dữ liệu (lật, xoay, độ sáng, nhiễu)</span><label class="switch"><input type="checkbox" id="tAug" checked><i></i></label></div>
-          <label class="fld">Tên lần chạy<input class="inp" id="tName" placeholder="tự đặt nếu để trống"></label>
+          
+          <details class="adv" id="trainAdv"><summary>Tùy chọn nâng cao</summary><div class="grid g2 tight"><label class="fld">Tốc độ học<select id="tLr" class="sel"><option value="0.003">3·10⁻³</option><option value="0.001" selected>1·10⁻³</option><option value="0.0003">3·10⁻⁴</option><option value="0.0001">1·10⁻⁴</option></select></label>
+            <label class="fld">Batch<select id="tBs" class="sel"><option>8</option><option selected>16</option><option>32</option></select></label>
+            <label class="fld">Kích thước ảnh<select id="tSize" class="sel"><option value="64">64×64</option><option value="96" selected>96×96</option><option value="128">128×128</option></select></label>
+            <label class="fld">Kênh cơ sở<select id="tBase" class="sel"><option value="4">4</option><option value="8" selected>8</option><option value="16">16</option></select></label></div><label class="fld">Tên lần chạy<input class="inp" id="tName" placeholder="tự đặt nếu để trống"></label></details>
           <p class="muted sm" id="tEta"></p>
           <div class="row gap"><button class="btn primary lg grow" id="tStart"><svg><use href="#i-play"/></svg>Bắt đầu huấn luyện</button><button class="btn lg danger" id="tStop" disabled><svg><use href="#i-stop"/></svg>Dừng</button></div>
         </div>

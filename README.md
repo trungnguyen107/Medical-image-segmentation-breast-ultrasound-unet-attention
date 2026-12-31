@@ -147,7 +147,7 @@ Từ 12/2026 dự án theo quy trình của [GitHub Spec Kit](https://github.com
 - [`specs/audit-2026-12-19.md`](specs/audit-2026-12-19.md): rà soát quy trình so với Spec Kit – 12 lỗ hổng (ca kiểm thử gắn mã nhưng không khẳng định yêu cầu, số liệu không tái lập, thiếu NFR/SC, thiếu checklist, không có cổng tự động) và 2 lỗi phần mềm do cổng tự động bắt được trên Ubuntu và Windows, cùng cách sửa.
 - [`specs/002-ood-warning`](specs/002-ood-warning/spec.md): tính năng đầu tiên làm trọn quy trình – **cảnh báo khi ảnh đầu vào khác xa dữ liệu mô hình đã học**. Lịch sử git giữ đúng thứ tự đặc tả → kế hoạch → kiểm thử đỏ → mã.
 - [`specs/003-giao-dien-3d`](specs/003-giao-dien-3d/spec.md): **ba khung 3D dựng từ số liệu thật** và các sửa giao diện (xem mục dưới). Làm trên nhánh riêng `003-giao-dien-3d`; 13 ca kiểm thử được commit và chạy đỏ trước khi viết mã.
-- `python tools/spec_check.py --write` đối chiếu 70 mục (46 FR, 13 NFR, 11 SC) với 65 ca kiểm thử, nhiệm vụ và checklist, sinh [`specs/traceability.md`](specs/traceability.md). Quy trình GitHub Actions `sdd-gate` chạy bước này và toàn bộ kiểm thử trên Ubuntu và Windows ở mỗi lần đẩy mã.
+- `python tools/spec_check.py --write` đối chiếu 73 mục (49 FR, 13 NFR, 11 SC) với 66 ca kiểm thử, nhiệm vụ và checklist, sinh [`specs/traceability.md`](specs/traceability.md). Quy trình GitHub Actions `sdd-gate` chạy bước này và toàn bộ kiểm thử trên Ubuntu và Windows ở mỗi lần đẩy mã.
 
 Kết quả cảnh báo ảnh lạ với M4-MIX (`python ood_eval.py` → `results/ood_results.json`):
 
@@ -169,7 +169,7 @@ Kết quả cảnh báo ảnh lạ với M4-MIX (`python ood_eval.py` → `resul
 | Ảnh đi qua mô hình | Bên trong M4 | Bản đồ đặc trưng, bản đồ cổng chú ý và kết quả của chính ảnh vừa chạy được dán lên các khối |
 | Bản đồ ảnh lạ | Phân đoạn (dưới kết quả) | Khoảng cách tới tâm = điểm khác lạ của đặc tả 002; hai mặt cầu là ngưỡng hơi lạ (p95) và lạ (p99). Với M4, 45/60 ảnh của thiết bị khác (miền B) nằm ngoài mặt cầu lạ, 0/60 ảnh cùng thiết bị |
 
-Dựng lại dữ liệu bản đồ: `python viz3d.py build --synthetic M1 M2 M3 M4 --real M4-MIX`; thử nghiệm chọn phép chiếu: `python viz3d.py research`. Mọi khung xoay được bằng chuột và bàn phím, đứng yên khi hệ điều hành bật giảm chuyển động, và có bản thay thế dạng bảng khi máy không vẽ được 3D.
+Dựng lại dữ liệu bản đồ: `python viz3d.py build --synthetic M1 M2 M3 M4 --real M4-MIX`; thử nghiệm chọn phép chiếu: `python viz3d.py research`. Giao diện mặc định là nền tối kiểu galaxy y tế; chú thích giải thích của từng phần nằm sau biểu tượng ⓘ cạnh tiêu đề (trỏ chuột hoặc Tab để đọc), và các tùy chọn ít dùng gom vào mục "Tùy chọn nâng cao". Mọi khung xoay được bằng chuột và bàn phím, đứng yên khi hệ điều hành bật giảm chuyển động, và có bản thay thế dạng bảng khi máy không vẽ được 3D.
 
 ## Chạy nhanh
 

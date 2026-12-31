@@ -466,7 +466,9 @@ def test_3d_views_in_browser(client):
             pg.goto(f"{base}/#seg"); pg.wait_for_timeout(600)
             pg.click("#quickDemo"); pg.wait_for_timeout(600); pg.select_option("#model", "M4"); pg.click("#run")
             pg.wait_for_selector("#oodMap[data-ready='1']", timeout=30000)
-            assert "khoảng cách" in pg.inner_text("#oodMapBox") and int(pg.get_attribute("#oodMap", "data-groups")) == 2
+            assert int(pg.get_attribute("#oodMap", "data-groups")) == 2
+            pg.hover("#resBox .sec-t .info-i"); pg.wait_for_timeout(200)              # câu giải thích nằm sau biểu tượng thông tin (FR-47)
+            assert "khoảng cách" in pg.inner_text("#infoTip")
             # FR-45: thẻ chọn nguồn và thanh chọn lớp nằm trên một dòng ở 1280 điểm ảnh
             pg.set_viewport_size({"width": 1280, "height": 860}); pg.wait_for_timeout(300)
             for sel in ("#srcTabs > button", "#layerCtl > button"):

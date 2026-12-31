@@ -2,7 +2,7 @@
 
 Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 
-70 mục (FR, NFR, SC): 64 có ca kiểm thử tự động, 6 kiểm tra thủ công, 0 chưa có. Lỗi: 0. Cảnh báo: 0.
+73 mục (FR, NFR, SC): 67 có ca kiểm thử tự động, 6 kiểm tra thủ công, 0 chưa có. Lỗi: 0. Cảnh báo: 0.
 
 | Mã | Đặc tả | Ưu tiên | Ca kiểm thử | Nhiệm vụ |
 | --- | --- | --- | --- | --- |
@@ -47,11 +47,14 @@ Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 | FR-39 | 003-giao-dien-3d | TB | `test_api.py::test_arch_endpoint`<br>`test_api.py::test_3d_views_in_browser`<br>`test_viz3d.py::test_arch_reflects_components` | T005, T006, T013, T015, T019 |
 | FR-40 | 003-giao-dien-3d | Cao | `test_api.py::test_3d_views_in_browser` | T013, T020 |
 | FR-41 | 003-giao-dien-3d | Cao | `test_api.py::test_ood_map_endpoint_and_segment_position`<br>`test_viz3d.py::test_radial_is_monotonic_with_shell_at_t99`<br>`test_viz3d.py::test_map_shell_matches_level_for_all_eval_points`<br>`test_viz3d.py::test_locate_noise_outside_and_ultrasound_inside` | T002, T007, T009, T010, T011, T016, T018, T021 |
-| FR-42 | 003-giao-dien-3d | TB | `test_api.py::test_ood_map_endpoint_and_segment_position`<br>`test_api.py::test_3d_views_in_browser` | T011, T013, T016, T021 |
+| FR-42 | 003-giao-dien-3d | TB | `test_api.py::test_ood_map_endpoint_and_segment_position`<br>`test_api.py::test_3d_views_in_browser` | T011, T013, T016, T021, T029, T029 |
 | FR-43 | 003-giao-dien-3d | TB | `test_viz3d.py::test_build_save_read_map_and_reject_mismatch`<br>`test_viz3d.py::test_map_shell_matches_level_for_all_eval_points` | T002, T008, T009, T016, T017 |
 | FR-44 | 003-giao-dien-3d | TB | `test_api.py::test_models_report_real_image_dice` | T012, T018, T022 |
 | FR-45 | 003-giao-dien-3d | TB | `test_api.py::test_3d_views_in_browser` | T013, T022 |
 | FR-46 | 003-giao-dien-3d | TB | `test_api.py::test_3d_views_in_browser` | T013, T019, T021 |
+| FR-47 | 003-giao-dien-3d | TB | `test_api.py::test_info_icons_advanced_options_and_galaxy_theme` | T027, T028, T029 |
+| FR-48 | 003-giao-dien-3d | TB | `test_api.py::test_info_icons_advanced_options_and_galaxy_theme` | T030, T031 |
+| FR-49 | 003-giao-dien-3d | TB | `test_api.py::test_info_icons_advanced_options_and_galaxy_theme` | T030, T032 |
 | NFR-01 | 001-sonoseg-core | Cao | `test_api.py::test_morphology_and_metrics_fields` |  |
 | NFR-02 | 001-sonoseg-core | Cao | `test_success_criteria.py::test_sc03_001_no_external_resources` |  |
 | NFR-03 | 001-sonoseg-core | Cao | `test_success_criteria.py::test_nfr03_local_only_and_size_limit` |  |
@@ -83,4 +86,4 @@ Tệp này do `python tools/spec_check.py --write` sinh ra; không sửa tay.
 | --- | --- | --- | --- |
 | 001-sonoseg-core | Đã triển khai, giữ làm nguồn sự thật | 0 / 0 | 10 / 10 |
 | 002-ood-warning | Đã triển khai | 29 / 29 | 16 / 16 |
-| 003-giao-dien-3d | Đã triển khai | 26 / 26 | 16 / 16 |
+| 003-giao-dien-3d | Đã triển khai | 32 / 32 | 16 / 16 |
