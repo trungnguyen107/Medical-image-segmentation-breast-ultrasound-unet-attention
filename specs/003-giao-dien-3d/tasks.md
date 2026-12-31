@@ -1,0 +1,43 @@
+# Nhiệm vụ: Mô hình 3D và hoàn thiện giao diện
+
+**Đầu vào**: [spec.md](./spec.md), [plan.md](./plan.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/api-3d.md](./contracts/api-3d.md)
+
+Ký hiệu: `[P]` làm song song được; `[US1]` … câu chuyện người dùng trong spec. Kiểm thử đứng trước mã và phải chạy **đỏ** trước.
+
+## Giai đoạn 1: Chuẩn bị
+
+- [x] T001 Tạo nhánh `003-giao-dien-3d` (nguyên tắc quy trình 7 của hiến chương 1.1.0)
+- [x] T002 Thử nghiệm chọn phép chiếu bản đồ và thang bán kính, ghi `research.md` và `results/ood_map_research.json` (`python viz3d.py research`) (FR-41, FR-43)
+- [x] T003 Ghi dữ liệu ảnh thật BUS-BRA, BrEaST vào `.gitignore` như STU (không đưa ảnh vào kho)
+
+## Giai đoạn 2: Kiểm thử (viết trước, phải đỏ)
+
+- [ ] T004 [P] [US1] Test `arch()`: khối khớp `models.trace`, tổng tham số khớp, đủ 7 mô hình (FR-37, SC-01@003)
+- [ ] T005 [P] [US1] Test `arch()` theo thành phần: M1 không có cổng, CBAM, đầu ra phụ; M4 có 4 cổng, CBAM, 3 đầu ra phụ đánh dấu chỉ khi huấn luyện (FR-39)
+- [ ] T006 [P] [US1] Test API mô tả kiến trúc: M4, M1, mô hình không có → 404 (FR-37, FR-39)
+- [ ] T007 [P] [US3] Test thang bán kính: đồng biến, bằng 1 tại ngưỡng lạ, chặn ở rìa (FR-41)
+- [ ] T008 [P] [US3] Test dựng – lưu – đọc dữ liệu bản đồ; bỏ qua khi lệch thống kê (FR-43)
+- [ ] T009 [P] [US3] Test dữ liệu bản đồ của M1–M4, M4-MIX đọc được và mọi điểm đánh giá nằm đúng phía mặt cầu lạ (FR-41, FR-43, SC-02@003)
+- [ ] T010 [P] [US3] Test vị trí ảnh: nhiễu ngoài mặt cầu lạ, ảnh mô phỏng trong; chi phí dưới 1 ms (FR-41, NFR-12, SC-04@003)
+- [ ] T011 [P] [US3] Test API bản đồ và trường vị trí trong kết quả phân đoạn; M4-STU không có bản đồ (FR-41, FR-42)
+- [ ] T012 [P] [US4] Test API danh sách mô hình có Dice ảnh thật của M4-MIX khớp tệp kết quả (FR-44)
+- [ ] T013 [US1–US4] Test giao diện qua Playwright: khung kiến trúc hiện ≤ 3 s, trỏ vào khối thấy nhãn, bàn phím xoay và đặt lại, đổi sang M1; trang Bên trong M4 dán bản đồ; bản đồ ảnh lạ có chú thích; thanh công cụ một dòng ở 1280 điểm ảnh; giảm chuyển động tắt tự xoay; không WebGL thì có thay thế tĩnh (FR-38, FR-39, FR-40, FR-42, FR-45, FR-46, NFR-13, SC-03@003)
+- [ ] T014 Test hồi quy: hai tiến trình khởi tạo CSDL cùng lúc không lỗi (đặc tả 001, NFR-08)
+
+## Giai đoạn 3: Mã
+
+- [ ] T015 [US1] `viz3d.arch()` đọc kiến trúc bằng móc forward (FR-37, FR-39)
+- [ ] T016 [US3] `viz3d.radial`, `basis`, `place`, `build_map`, `save_map`, `read_map`, `locate`, `payload`; CLI `build` (FR-41, FR-42, FR-43)
+- [ ] T017 Dựng `weights/final/M1–M4.oodmap.npz`, `weights/real/M4-MIX.oodmap.npz` (FR-43)
+- [ ] T018 `app.py`: `/api/arch`, `/api/ood_map`, `ood.map` trong `/api/segment`, `real_eval` trong `/api/models` (FR-37, FR-41, FR-44)
+- [ ] T019 [US1] `static/arch3d.js`: khối, cạnh, nhãn khi trỏ, bàn phím, thay thế bảng; trang Mô hình có hộp chọn mô hình (FR-37, FR-38, FR-39, FR-46, NFR-13)
+- [ ] T020 [US2] Dán bản đồ đặc trưng lên khối ở trang Bên trong M4 (FR-40)
+- [ ] T021 [US3] `static/oodmap3d.js`: mặt cầu ngưỡng, nhóm điểm, ảnh hiện tại, chú thích, thay thế một chiều (FR-41, FR-42, FR-46)
+- [ ] T022 [US4] Thẻ chọn nguồn và thanh chọn lớp một dòng; thẻ mô hình hiện Dice ảnh thật; bỏ hình kiến trúc tĩnh bị tràn chữ (FR-44, FR-45)
+- [ ] T023 `db.init` chịu được hai tiến trình chạy cùng lúc (NFR-08)
+
+## Giai đoạn 4: Hoàn thiện
+
+- [ ] T024 `python tools/spec_check.py --write`: 0 lỗi, 0 cảnh báo
+- [ ] T025 Chụp lại các trang ở chế độ sáng và tối, 390 và 1440 điểm ảnh; sửa lỗi bố cục thấy được
+- [ ] T026 Cập nhật README, SRS, báo cáo, slide theo số ca kiểm thử và yêu cầu mới

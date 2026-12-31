@@ -369,3 +369,140 @@ def test_ood_warning_shown_in_ui_and_report(client):
             b.close()
     finally:
         srv.shutdown()
+
+
+# ------------------------------------------------------------------ đặc tả 003: mô hình 3D --------------------
+@pytest.mark.req("FR-37", "FR-39")
+def test_arch_endpoint(client):
+    a = client.get("/api/arch?model=M4").get_json()
+    assert a["model"] == "M4" and a["params"] == sum(n["params"] for n in a["nodes"]) and a["has"]["gate"]
+    enc0 = next(n for n in a["nodes"] if n["id"] == "enc0")
+    assert (enc0["h"], enc0["w"], enc0["c"]) == (96, 96, 8) and enc0["label"]
+    b = client.get("/api/arch?model=M1").get_json()
+    assert not b["has"]["gate"] and not any(n["kind"] == "gate" for n in b["nodes"])
+    r = client.get("/api/arch?model=KHONG-CO")
+    assert r.status_code == 404 and r.get_json()["error"]
+
+
+@pytest.mark.req("FR-41", "FR-42")
+def test_ood_map_endpoint_and_segment_position(client):
+    m = client.get("/api/ood_map?model=M4").get_json()
+    assert m["r99"] == 1.0 and 0 < m["r95"] < 1 and m["t99"] >= m["t95"] > 0
+    assert len(m["ref"]["pos"]) == 200 and len(m["groups"]) == 2 and "khoảng cách" in m["note"]
+    assert {g["key"] for g in m["groups"]} == {"syn_a", "syn_b"} and all(g["label"] for g in m["groups"])
+    assert client.get("/api/ood_map?model=M4-STU").status_code == 404
+    rng = np.random.default_rng(0)
+    noise = rng.integers(0, 256, (120, 160), dtype=np.uint8)
+    ok, buf = cv2.imencode(".png", noise)
+    j = client.post("/api/segment", data=dict(image=(io.BytesIO(buf.tobytes()), "nhieu.png"), model="M4", save="0"),
+                    content_type="multipart/form-data").get_json()
+    mp = j["ood"]["map"]
+    assert mp and len(mp["pos"]) == 3 and np.linalg.norm(mp["pos"]) > 1 and j["ood"]["level"] == "out"
+    j2 = client.post("/api/segment", data=dict(image=(io.BytesIO(buf.tobytes()), "nhieu.png"), model="M4-STU", save="0"),
+                     content_type="multipart/form-data").get_json()
+    assert j2["ood"]["map"] is None and j2["mask"]
+
+
+@pytest.mark.req("FR-44")
+def test_models_report_real_image_dice(client):
+    import json
+    ms = {m["id"]: m for m in client.get("/api/models").get_json()}
+    ev = json.load(open(os.path.join(ROOT, "results", "web_model_eval.json"), encoding="utf-8"))
+    re_ = ms["M4-MIX"]["real_eval"]
+    assert re_["same"] == pytest.approx(ev["test"]["busbra+breast"]["dice"], abs=1e-3)
+    assert re_["other"] == pytest.approx(ev["test"]["stu"]["dice"], abs=1e-3) and re_["other_label"] == "STU"
+    assert ms["M1"]["real_eval"] is None
+
+
+def _serve():
+    import threading
+    from werkzeug.serving import make_server
+    srv = make_server("127.0.0.1", 0, A.app, threaded=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+@pytest.mark.req("FR-38", "FR-39", "FR-40", "FR-42", "FR-45", "FR-46", "NFR-13", "SC-03@003")
+def test_3d_views_in_browser(client):
+    pw = pytest.importorskip("playwright.sync_api")
+    srv = _serve(); base = f"http://127.0.0.1:{srv.server_port}"
+    gl = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                b = p.chromium.launch(args=gl)
+            except Exception as e:  # noqa: BLE001
+                pytest.skip(f"chưa cài trình duyệt Playwright: {e}")
+            pg = b.new_page(viewport={"width": 1440, "height": 900})
+            # SC-03@003 + FR-38: kiến trúc 3D hiện trong 3 s; trỏ chuột vào khối thấy nhãn đúng
+            t0 = time.time(); pg.goto(f"{base}/#model")
+            pg.wait_for_selector("#arch3d[data-ready='1']", timeout=10000)
+            assert time.time() - t0 <= 3.0
+            if pg.get_attribute("#arch3d", "data-mode") != "webgl":
+                pytest.skip("trình duyệt kiểm thử không vẽ được WebGL")
+            xy = pg.evaluate("document.querySelector('#arch3d').sono.screenOf('enc0')")
+            pg.mouse.move(xy[0], xy[1]); pg.wait_for_timeout(250)
+            tip = pg.inner_text("#arch3d .a3-tip")
+            assert "Khối mã hóa 1" in tip and "96 × 96 × 8" in tip and "680" in tip
+            # NFR-13: lấy tiêu điểm bằng bàn phím, mũi tên xoay, Home đặt lại
+            pg.focus("#arch3d canvas"); yaw0 = float(pg.get_attribute("#arch3d", "data-yaw"))
+            pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(150)
+            assert float(pg.get_attribute("#arch3d", "data-yaw")) != pytest.approx(yaw0, abs=1e-3)
+            pg.keyboard.press("Home"); pg.wait_for_timeout(150)
+            assert float(pg.get_attribute("#arch3d", "data-yaw")) == pytest.approx(yaw0, abs=1e-2)
+            assert pg.get_attribute("#arch3d", "aria-label")
+            # FR-39: đổi sang M1 → không còn cổng chú ý
+            n4 = int(pg.get_attribute("#arch3d", "data-nodes"))
+            pg.select_option("#archModel", "M1")
+            pg.wait_for_function("document.querySelector('#arch3d').dataset.model === 'M1'", timeout=10000)
+            assert int(pg.get_attribute("#arch3d", "data-nodes")) < n4 and pg.get_attribute("#arch3d", "data-gates") == "0"
+            # FR-40: trang Bên trong M4 dán bản đồ đặc trưng lên khối
+            pg.goto(f"{base}/#anatomy"); pg.wait_for_selector("#anStrip .thumb, #anStrip button, #anStrip img", timeout=15000)
+            pg.click("#anRun"); pg.wait_for_selector("#an3d[data-ready='1']", timeout=30000)
+            assert int(pg.get_attribute("#an3d", "data-textured")) == 9          # 4 mã hóa + 4 cổng + đầu ra
+            # FR-42: bản đồ ảnh lạ cạnh kết quả, có chú thích ý nghĩa
+            pg.goto(f"{base}/#seg"); pg.wait_for_timeout(600)
+            pg.click("#quickDemo"); pg.wait_for_timeout(600); pg.select_option("#model", "M4"); pg.click("#run")
+            pg.wait_for_selector("#oodMap[data-ready='1']", timeout=30000)
+            assert "khoảng cách" in pg.inner_text("#oodMapBox") and int(pg.get_attribute("#oodMap", "data-groups")) == 2
+            # FR-45: thẻ chọn nguồn và thanh chọn lớp nằm trên một dòng ở 1280 điểm ảnh
+            pg.set_viewport_size({"width": 1280, "height": 860}); pg.wait_for_timeout(300)
+            for sel in ("#srcTabs > button", "#layerCtl > button"):
+                tops = pg.eval_on_selector_all(sel, "els => els.map(e => Math.round(e.getBoundingClientRect().top))")
+                assert len(set(tops)) == 1, (sel, tops)
+                hs = pg.eval_on_selector_all(sel, "els => els.map(e => e.scrollHeight <= e.clientHeight + 1)")
+                assert all(hs), (sel, "chữ trong nút bị xuống dòng")
+            b.close()
+            # FR-46: giảm chuyển động → không tự xoay
+            b = p.chromium.launch(args=gl)
+            ctx = b.new_context(reduced_motion="reduce"); pg = ctx.new_page()
+            pg.goto(f"{base}/#model"); pg.wait_for_selector("#arch3d[data-ready='1']", timeout=10000)
+            assert pg.get_attribute("#arch3d", "data-motion") == "off"
+            b.close()
+            # FR-46: không có WebGL → thay thế tĩnh mang cùng thông tin
+            b = p.chromium.launch(args=["--disable-webgl", "--disable-3d-apis"])
+            pg = b.new_page(); pg.goto(f"{base}/#model"); pg.wait_for_selector("#arch3d[data-ready='1']", timeout=10000)
+            assert pg.get_attribute("#arch3d", "data-mode") == "fallback"
+            assert "Khối mã hóa 1" in pg.inner_text("#arch3d") and "96 × 96 × 8" in pg.inner_text("#arch3d")
+            b.close()
+    finally:
+        srv.shutdown()
+
+
+@pytest.mark.req("NFR-08")
+def test_db_init_survives_two_processes_at_once():
+    """Hồi quy (2027-01-01): hai phiên phần mềm mở cùng một CSDL mới cùng lúc → một phiên chết vì cột đã có."""
+    import subprocess, sqlite3
+    for attempt in range(3):
+        d = tempfile.mkdtemp(prefix="sonoseg_race_")
+        code = ("import sys, time, db; db.DATA = sys.argv[1]; db.DB_PATH = sys.argv[1] + '/app.db'; db.conn()\n"
+                "while time.time() < float(sys.argv[2]): pass\n"            # mọi tiến trình cùng xuất phát
+                "db.init(); print('ok')")
+        go = str(time.time() + 4)
+        procs = [subprocess.Popen([sys.executable, "-c", code, d, go], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                 for _ in range(8)]
+        outs = [pr.communicate(timeout=120) for pr in procs]
+        assert all(pr.returncode == 0 for pr in procs), [o[1].decode(errors="ignore")[-300:] for o in outs if o[1]]
+        cols = {r[1] for r in sqlite3.connect(os.path.join(d, "app.db")).execute("PRAGMA table_info(images)")}
+        assert {"patient", "phash", "license"} <= cols
+        shutil.rmtree(d, ignore_errors=True)

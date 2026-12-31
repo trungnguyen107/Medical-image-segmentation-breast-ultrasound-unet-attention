@@ -1,0 +1,26 @@
+{
+ "model": "M4-MIX",
+ "n_ref": 223,
+ "n_eval": 233,
+ "reproduces_reference": true,
+ "projections": {
+  "lam_trang": {
+   "var3": 0.034,
+   "concentration": {
+    "tham_chieu": 0.079,
+    "busbra": 0.135,
+    "breast": 0.408,
+    "stu": 0.385
+   }
+  },
+  "chuan_hoa": {
+   "var3": 0.63,
+   "concentration": {
+    "tham_chieu": 0.171,
+    "busbra": 0.204,
+    "breast": 0.254,
+    "stu": 0.418
+   }
+  }
+ }
+}

@@ -19,3 +19,6 @@ Thumbs.db
 results/busi_cache_*.npz
 weights/real/*-96.pt
 results/mix_cache_*.npz
+data/busbra/
+data/breast/
+data/sources.csv
