@@ -508,3 +508,69 @@ def test_db_init_survives_two_processes_at_once():
         cols = {r[1] for r in sqlite3.connect(os.path.join(d, "app.db")).execute("PRAGMA table_info(images)")}
         assert {"patient", "phash", "license"} <= cols
         shutil.rmtree(d, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ đặc tả 003, sửa đổi FR-47 – FR-49 ---------
+def _contrast(fg, bg):
+    lum = lambda c: (lambda r, g, b: 0.2126 * r + 0.7152 * g + 0.0722 * b)(*[(v / 255 / 12.92) if v / 255 <= 0.03928 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in c])
+    a, b = sorted([lum(fg), lum(bg)], reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+@pytest.mark.req("FR-47", "FR-48", "FR-49")
+def test_info_icons_advanced_options_and_galaxy_theme(client):
+    pw = pytest.importorskip("playwright.sync_api")
+    srv = _serve(); base = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                b = p.chromium.launch()
+            except Exception as e:  # noqa: BLE001
+                pytest.skip(f"chưa cài trình duyệt Playwright: {e}")
+            pg = b.new_page(viewport={"width": 1440, "height": 900})
+            # FR-49: lần đầu mở (chưa chọn giao diện) → giao diện tối galaxy, chữ đủ tương phản
+            pg.goto(f"{base}/#dash"); pg.wait_for_timeout(800)
+            assert pg.evaluate("document.documentElement.dataset.theme") == "dark"
+            assert pg.evaluate("getComputedStyle(document.body).backgroundImage").count("gradient") >= 2
+            rgb = lambda s: [int(v) for v in s[s.index("(") + 1:s.index(")")].split(",")[:3]]
+            fg = rgb(pg.evaluate("getComputedStyle(document.querySelector('.card h3')).color"))
+            # nền thẻ đặc (--surface-solid) quy về rgb qua một phần tử tạm
+            bg = rgb(pg.evaluate("(() => { const d = document.createElement('div'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue('--surface-solid').trim(); document.body.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; })()"))
+            assert _contrast(fg, bg) >= 4.5, (fg, bg)
+            # FR-47: chú thích nằm sau biểu tượng thông tin, trỏ chuột / Tab thì hiện, Esc đóng
+            pg.goto(f"{base}/#model"); pg.wait_for_selector("#arch3d[data-ready='1']", timeout=10000); pg.wait_for_timeout(400)
+            assert not pg.is_visible("text=thang logarit")
+            icon = pg.locator(".arch-card .card-h .info-i").first
+            assert icon.count() == 1
+            icon.hover(); pg.wait_for_timeout(200)
+            assert pg.is_visible("#infoTip") and "thang logarit" in pg.inner_text("#infoTip")
+            pg.mouse.move(5, 5); pg.wait_for_timeout(200)
+            assert not pg.is_visible("#infoTip")
+            icon.focus(); pg.wait_for_timeout(150)
+            assert pg.is_visible("#infoTip")
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+            assert not pg.is_visible("#infoTip")
+            for page in ("dash", "seg", "ablation", "eval", "train", "data", "model"):
+                pg.goto(f"{base}/#{page}"); pg.wait_for_timeout(1200)
+                shown = pg.eval_on_selector_all(".note-s, .card-h p, .card-h > span.muted:not([id]), .an-h p",
+                                                "els => els.filter(e => e.offsetParent !== null && !e.closest('#infoTip')).map(e => e.textContent.trim().slice(0, 40))")
+                assert shown == [], (page, shown)
+            # FR-48: trường ít dùng ẩn, mở "Tùy chọn nâng cao" thì chỉnh được và có tác dụng
+            pg.goto(f"{base}/#seg"); pg.wait_for_timeout(800)
+            for sel in ("#pxmm", "#save", "#post"):
+                assert not pg.is_visible(sel), sel
+            assert pg.is_visible("#thr") and pg.is_visible("#model")
+            pg.click("#segAdv summary"); pg.wait_for_timeout(200)
+            assert pg.is_visible("#pxmm")
+            pg.fill("#pxmm", "0,1")
+            pg.click("#quickDemo"); pg.wait_for_selector("#resBox .facts", timeout=30000); pg.wait_for_timeout(500)
+            assert " mm" in pg.inner_text("#resBox .facts")
+            pg.goto(f"{base}/#train"); pg.wait_for_timeout(800)
+            for sel in ("#tLr", "#tBs", "#tSize", "#tBase", "#tName"):
+                assert not pg.is_visible(sel), sel
+            assert pg.is_visible("#tEpochs") and pg.is_visible("#tStart")
+            # FR-47: cảnh báo an toàn vẫn hiện trực tiếp
+            assert pg.is_visible(".tb-actions .badge.warn")
+            b.close()
+    finally:
+        srv.shutdown()

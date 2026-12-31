@@ -1,6 +1,6 @@
 # Đặc tả tính năng: Mô hình 3D và hoàn thiện giao diện
 
-**Mã**: `003-giao-dien-3d` | **Ngày**: 2027-01-01 | **Nhánh**: `003-giao-dien-3d` | **Trạng thái**: Đã triển khai
+**Mã**: `003-giao-dien-3d` | **Ngày**: 2027-01-01 | **Nhánh**: `003-giao-dien-3d` | **Trạng thái**: Đã triển khai | **Sửa đổi**: 2027-01-01 (FR-47 – FR-49, nhánh `004-thong-tin-gon`)
 
 **Đầu vào**: "Làm các phần của dự án chỉn chu hơn, UI/UX đẹp hơn, có nhiều mô hình 3D hơn." – yêu cầu của học viên ngày 2027-01-01, cộng các lỗi giao diện thấy được khi chụp lại các trang: thẻ chọn nguồn ảnh và thanh chọn lớp hiển thị bị gãy thành hai dòng, thẻ mô hình ảnh thật để trống Dice dù đã đo, hình kiến trúc tĩnh bị chữ tràn khung.
 
@@ -31,6 +31,16 @@ Hiện phần mềm có một khung 3D duy nhất (bề mặt xác suất). Tín
 - H: Điểm khác lạ của ảnh nhiễu có thể lớn gấp hàng trăm lần ngưỡng; vẽ thế nào? → Đ: Thang tuyến tính từ tâm đến ngưỡng lạ, nén logarit bên ngoài, và dừng ở rìa bản đồ kèm nhãn "vượt rìa".
 - H: Các điểm tham chiếu dùng điểm khác lạ nào? → Đ: Điểm kiểm chéo đã lưu (cùng điểm dùng để đặt ngưỡng), để vị trí so với mặt cầu ngưỡng khớp với cách đặt ngưỡng.
 - H: Có cần chạy lại tập ảnh thật khi mở trang không? → Đ: Không. Dữ liệu bản đồ được dựng một lần bằng lệnh và lưu cạnh mô hình; phần mềm chỉ chiếu ảnh hiện tại.
+
+### Phiên 2027-01-01 (sửa đổi sau khi xem bản chạy thật)
+
+- Phản hồi của học viên: "Nhìn hơi rườm rà, thêm một chữ i nhỏ mỗi phần, trỏ vào sẽ ra thông tin phần ấy."
+- H: Đoạn nào được thu vào biểu tượng thông tin? → Đ: Chú thích giải thích cách đọc một phần: dòng phụ đề dưới tiêu đề, đoạn chú thích dưới biểu đồ, đoạn mô tả và chi tiết kỹ thuật ở đầu mỗi mục trang Bên trong M4, chú giải dài của dải ảnh.
+- H: Đoạn nào không được thu lại? → Đ: Cảnh báo an toàn (ảnh lạ, công cụ nghiên cứu, ảnh mô hình đã học), số liệu kết quả, dòng trạng thái thay đổi theo thao tác (ví dụ "đã lưu ca #12", "Chưa chọn tệp") và nhận xét về độ chắc chắn của kết quả phân đoạn.
+- H: Trên điện thoại không có trỏ chuột thì sao? → Đ: Chạm vào biểu tượng để mở, chạm ra ngoài hoặc bấm Esc để đóng; bàn phím dùng Tab để tới biểu tượng.
+- Phản hồi tiếp: "Loại cái trường không cần thiết đi; màu nền đang xấu, làm sao cho galaxy hơn, y tế hơn." Học viên chọn: để nhóm phát triển tự rà trường thừa; nền tối galaxy cho cả web.
+- H: Trường "không cần thiết" là trường nào? → Đ: Trường ít dùng khi demo và đã có giá trị mặc định hợp lý: kích thước điểm ảnh (mm/px), chỉ giữ vùng liên thông lớn nhất, lưu ca vào lịch sử (trang Phân đoạn); tốc độ học, batch, kích thước ảnh, kênh cơ sở, tên lần chạy (trang Huấn luyện). Chúng được gom vào mục "Tùy chọn nâng cao" thu gọn chứ không bỏ hẳn, để các yêu cầu FR-03 (đổi ngưỡng, hậu xử lý), FR-05 (quy đổi mm) và FR-21 (cấu hình huấn luyện) vẫn đáp ứng được.
+- H: Nền "galaxy, y tế" nghĩa là gì? → Đ: Nền tối xanh đen sâu, có các chấm sao mờ và vầng sáng xanh ngọc, xanh lam như màn hình máy siêu âm; thẻ nội dung nền tối trong mờ. Đây là giao diện mặc định khi chưa chọn; chế độ sáng vẫn chọn được. Nền tĩnh, không chuyển động, vẽ bằng CSS nên không tải gì từ Internet.
 
 ## Câu chuyện người dùng và kiểm thử
 
@@ -75,6 +85,17 @@ Sau khi phân đoạn, người dùng mở bản đồ ảnh lạ cạnh kết q
 2. **Cho** mô hình M4-MIX, **khi** mở trang Mô hình & phương pháp, **thì** thẻ mô hình hiện Dice trên ảnh thật cùng nguồn và trên STU.
 3. **Cho** người dùng bật chế độ giảm chuyển động của hệ điều hành, **khi** mở bất kỳ khung 3D nào, **thì** khung không tự xoay và không có hiệu ứng nổi lên.
 
+### Câu chuyện 5 – Giao diện bớt chữ, thông tin vẫn đủ khi cần (P2)
+
+Người dùng thấy trang có quá nhiều đoạn giải thích. Mỗi phần chỉ còn tiêu đề và một biểu tượng thông tin nhỏ; ai cần thì trỏ vào để đọc.
+
+**Tiêu chí chấp nhận**:
+1. **Cho** trang Mô hình & phương pháp, **khi** trang hiện ra, **thì** đoạn giải thích thang logarit của kiến trúc 3D không hiện trên trang mà nằm sau biểu tượng thông tin cạnh tiêu đề "Kiến trúc 3D".
+2. **Cho** biểu tượng thông tin, **khi** trỏ chuột, chạm, hoặc dùng Tab tới nó, **thì** khung thông tin hiện đầy đủ nội dung; bấm Esc thì khung đóng.
+3. **Cho** một ảnh bị xếp ở mức lạ, **khi** xem kết quả, **thì** câu cảnh báo vẫn hiện trực tiếp, không nằm sau biểu tượng.
+4. **Cho** trang Phân đoạn hoặc Huấn luyện, **khi** trang hiện ra, **thì** chỉ thấy các trường chính; các trường ít dùng nằm trong mục "Tùy chọn nâng cao" đang thu gọn, mở ra vẫn chỉnh được và kết quả thay đổi theo.
+5. **Cho** người dùng mở phần mềm lần đầu (chưa chọn giao diện), **khi** trang hiện ra, **thì** giao diện là nền tối galaxy.
+
 ### Trường hợp biên
 
 - Máy không vẽ được 3D: khung kiến trúc hiện danh sách tầng dạng bảng; bản đồ ảnh lạ hiện thanh điểm khác lạ một chiều với hai vạch ngưỡng; ảnh đi qua mô hình hiện các bản đồ phẳng như trước.
@@ -96,6 +117,11 @@ Sau khi phân đoạn, người dùng mở bản đồ ảnh lạ cạnh kết q
 - **FR-44** (TB): Thẻ mô hình ảnh thật trên trang Mô hình & phương pháp PHẢI hiện Dice trên ảnh thật đã đo trong các tệp kết quả tái lập được, thay vì để trống.
 - **FR-45** (TB): Ở bề rộng từ 1280 điểm ảnh, thẻ chọn nguồn ảnh và thanh chọn lớp hiển thị của trang Phân đoạn PHẢI nằm trên một dòng.
 - **FR-46** (TB): KHI người dùng bật giảm chuyển động, mọi khung 3D KHÔNG ĐƯỢC tự xoay hay chạy hiệu ứng mở; KHI máy không vẽ được 3D, mọi khung 3D PHẢI hiện thay thế tĩnh mang cùng thông tin.
+
+- **FR-47** (TB): Đoạn chú thích giải thích của mỗi phần PHẢI được thu vào một biểu tượng thông tin nhỏ cạnh tiêu đề phần đó; KHI người dùng trỏ chuột, chạm hoặc chuyển tiêu điểm bàn phím vào biểu tượng, hệ thống PHẢI hiện đầy đủ nội dung đó. Cảnh báo an toàn, số liệu kết quả và dòng trạng thái KHÔNG ĐƯỢC thu vào biểu tượng.
+
+- **FR-48** (TB): Các trường ít dùng có giá trị mặc định (kích thước điểm ảnh, chỉ giữ vùng liên thông lớn nhất, lưu ca; tốc độ học, batch, kích thước ảnh, kênh cơ sở, tên lần chạy) PHẢI nằm trong mục "Tùy chọn nâng cao" thu gọn mặc định và vẫn chỉnh được khi mở.
+- **FR-49** (TB): KHI người dùng chưa chọn giao diện, hệ thống PHẢI dùng giao diện tối nền galaxy (nền xanh đen có sao mờ và vầng sáng xanh ngọc) mà không tải tài nguyên từ Internet; chữ trên nền PHẢI đạt tỉ lệ tương phản tối thiểu 4,5 : 1.
 
 ### Yêu cầu phi chức năng
 

@@ -43,6 +43,16 @@ Ký hiệu: `[P]` làm song song được; `[US1]` … câu chuyện người d�
 - [x] T025 Chụp lại các trang ở chế độ sáng và tối, 390 và 1440 điểm ảnh; sửa lỗi bố cục thấy được
 - [x] T026 Cập nhật README, SRS, báo cáo, slide theo số ca kiểm thử và yêu cầu mới
 
+## Giai đoạn 5: Sửa đổi FR-47 – biểu tượng thông tin (nhánh `004-thong-tin-gon`)
+
+- [ ] T027 [US5] Test Playwright: chú thích kiến trúc 3D ẩn khỏi trang, trỏ chuột / Tab vào biểu tượng thông tin thì hiện, Esc đóng; mọi trang không còn đoạn chú thích nào hiện trực tiếp; cảnh báo ảnh lạ vẫn hiện (FR-47)
+- [ ] T028 [US5] Biểu tượng thông tin dùng chung và một khung thông tin nổi trong `static/app.js`, `static/style.css`; tự thu chú thích sau mỗi lần vẽ trang (FR-47)
+- [ ] T029 Bản đồ ảnh lạ: chuyển câu "chỉ khoảng cách tới tâm có ý nghĩa" vào biểu tượng thông tin; chỉnh ca kiểm thử FR-42 đọc câu này từ khung thông tin (FR-42, FR-47)
+
+- [ ] T030 [US5] Test Playwright: trường ít dùng ẩn khi tải trang, mở "Tùy chọn nâng cao" thì chỉnh được và phân đoạn dùng giá trị mới; lần đầu mở phần mềm là giao diện tối galaxy, chữ đạt tương phản 4,5 : 1 (FR-48, FR-49)
+- [ ] T031 [US5] Gom trường ít dùng vào mục "Tùy chọn nâng cao" ở trang Phân đoạn và Huấn luyện (FR-48)
+- [ ] T032 [US5] Nền galaxy và thẻ trong mờ; giao diện tối là mặc định (FR-49)
+
 ## Ghi chú thực hiện
 
 - Sau khi T013 chạy đỏ, ca kiểm thử được chỉnh hai chỗ về cách thao tác, không đổi điều được khẳng định: cuộn khung kiến trúc vào màn hình trước khi trỏ chuột (khung nằm dưới mép màn hình), và so góc nhìn sau phím Home với góc nhìn ban đầu do khung ghi lại (vì khung tự xoay trước khi ca kiểm thử bấm phím). Kiểm tra dán bản đồ đổi từ "đúng 9 khối" sang "có đủ 4 khối mã hóa, 4 cổng và đầu ra", vì bản cài đặt dán thêm ảnh đầu vào, tầng đáy, CBAM và đầu ra phụ.
