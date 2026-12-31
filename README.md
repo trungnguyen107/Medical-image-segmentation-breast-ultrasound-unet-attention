@@ -262,6 +262,10 @@ Repo **không** chứa ảnh thật. Lệnh `import-stu` tải ảnh STU-Hospita
 
 ## Ảnh giao diện
 
+| Kiến trúc 3D | Ảnh đi qua M4 (3D) | Bản đồ ảnh lạ 3D |
+|---|---|---|
+| ![](results/ui_arch3d.png) | ![](results/ui_anatomy3d.png) | ![](results/ui_oodmap3d.png) |
+
 | Bên trong M4 | Ablation | Ảnh thật |
 |---|---|---|
 | ![](results/ui_anatomy.png) | ![](results/ui_ablation.png) | ![](results/ui_real.png) |

@@ -497,9 +497,9 @@ def test_db_init_survives_two_processes_at_once():
     import subprocess, sqlite3
     for attempt in range(3):
         d = tempfile.mkdtemp(prefix="sonoseg_race_")
-        code = ("import sys, time, db; db.DATA = sys.argv[1]; db.DB_PATH = sys.argv[1] + '/app.db'; db.conn()\n"
+        code = ("import sys, time, db; db.DATA = sys.argv[1]; db.DB_PATH = sys.argv[1] + '/app.db'\n"
                 "while time.time() < float(sys.argv[2]): pass\n"            # mọi tiến trình cùng xuất phát
-                "db.init(); print('ok')")
+                "db.conn(); db.init(); print('ok')")                         # mở CSDL (chuyển WAL) và nâng cấp cột cùng lúc
         go = str(time.time() + 4)
         procs = [subprocess.Popen([sys.executable, "-c", code, d, go], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                  for _ in range(8)]

@@ -6,7 +6,7 @@ Bảng
   evals  : kết quả đánh giá mô hình trên một tập (test/ext/…)
   cases  : lịch sử các ca phân đoạn (chỉ số, ảnh thu nhỏ)
 """
-import json, os, sqlite3, threading
+import json, os, sqlite3, threading, time
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -72,7 +72,14 @@ def conn():
         os.makedirs(DATA, exist_ok=True)
         c = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
         c.row_factory = sqlite3.Row
-        c.execute("PRAGMA journal_mode=WAL")
+        for k in range(50):                                # phiên khác đang chuyển CSDL sang WAL: đợi rồi thử lại
+            try:
+                c.execute("PRAGMA journal_mode=WAL")
+                break
+            except sqlite3.OperationalError as e:
+                if "locked" not in str(e).lower() or k == 49:
+                    raise
+                time.sleep(0.1)
         c.execute("PRAGMA foreign_keys=ON")
         _local.c = c
     return c

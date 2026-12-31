@@ -13,7 +13,7 @@ export const KIND = {
   cbam: { color: "#a855f7", name: "CBAM", what: "chú ý kênh rồi chú ý không gian" },
   se: { color: "#a855f7", name: "SE", what: "chú ý kênh" },
   up: { color: "#94a3b8", name: "Nâng mẫu", what: "ConvTranspose 2×2, bước 2" },
-  gate: { color: "#f97316", name: "Attention Gate", what: "α = σ(ψ(ReLU(Wₓx + W_g g))), đầu ra α·x" },
+  gate: { color: "#f97316", name: "Attention Gate", what: "α = σ(ψ(ReLU(Wₓ·x + W_g·g))), đầu ra α·x" },
   dec: { color: "#14b8a6", name: "Khối giải mã", what: "ghép nối tắt → 2 × (Conv 3×3 → BN → ReLU)" },
   head: { color: "#eab308", name: "Đầu ra", what: "Conv 1×1 → Sigmoid → bản đồ xác suất" },
   aux: { color: "#eab308", name: "Đầu ra phụ", what: "Conv 1×1, chỉ dùng khi huấn luyện (giám sát sâu)" },
