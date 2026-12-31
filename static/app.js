@@ -177,12 +177,19 @@
       $$("#dashKpi .st b").forEach(countUp);
       const bB = st.evals.filter((e) => e.split === "busi" && /-(BUSI|MIX)$/.test(e.model_id)).sort((x, y) => y.dice - x.dice)[0], rl = st.evals.find((e) => e.model_id === "M4" && e.split === "real");
       const mX = st.evals.filter((e) => e.split === "mix" && /-MIX$/.test(e.model_id))[0];
-      $("#heroChips").innerHTML = [mX ? `Dice ${esc(mX.model_id)} trên ảnh thật <b>${F(mX.dice, 3)}</b>` : bB ? `Dice ${esc(bB.model_id)} trên BUSI <b>${F(bB.dice, 3)}</b>` : null, rl ? `Ảnh thật chưa học <b>${F(rl.dice, 3)}</b>` : null, `Suy luận <b>~15 ms</b> trên CPU`, `Tham số <b>0,50 triệu</b>`].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
+      const mixRe = (S.models.find((m) => m.id === "M4-MIX") || {}).real_eval;
+      $("#heroChips").innerHTML = [mX ? `Dice ${esc(mX.model_id)} trên ảnh thật <b>${F(mX.dice, 3)}</b>` : mixRe ? `Dice M4-MIX trên ảnh thật <b>${F(mixRe.same, 3)}</b>` : bB ? `Dice ${esc(bB.model_id)} trên BUSI <b>${F(bB.dice, 3)}</b>` : null, rl ? `Ảnh thật chưa học <b>${F(rl.dice, 3)}</b>` : !mX && mixRe && mixRe.other != null ? `Bệnh viện khác (STU) <b>${F(mixRe.other, 3)}</b>` : null, `Suy luận <b>≈ 15 ms</b> trên CPU`, `Tham số <b>0,50 triệu</b>`].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
     } catch (e) { toast(e.message, "err"); }
   };
   let heroDone = false;
   // chờ module 3D (script type=module nạp sau app.js)
   function with3d(cb) { if (window.Scan3D) cb(); else window.addEventListener("scan3d-ready", cb, { once: true }); }
+  // các khung 3D của đặc tả 003 là mô-đun ES nạp sau app.js
+  const need = (name, ev) => new Promise((ok) => (window[name] ? ok(window[name]) : window.addEventListener(ev, () => ok(window[name]), { once: true })));
+  const archCache = {};
+  const getArch = async (id) => (archCache[id] ||= await api(`/api/arch?model=${encodeURIComponent(id)}`));
+  const mapCache = {};
+  const getMap = async (id) => (id in mapCache ? mapCache[id] : (mapCache[id] = await api(`/api/ood_map?model=${encodeURIComponent(id)}`).catch(() => null)));
   let hero3d = null;
   async function heroArt() {
     if (heroDone) return; heroDone = true;
@@ -291,8 +298,10 @@
   }));
   async function quickDemo() {
     try {
-      const j = await api(`/api/images?split=test&kind=${Math.random() < 0.5 ? "malignant" : "benign"}&per=1&page=${1 + Math.floor(Math.random() * 20)}`);
-      if (j.rows[0]) { await setDbInput(j.rows[0]); runSeg(); }
+      const kind = Math.random() < 0.5 ? "malignant" : "benign";
+      let j = await api(`/api/images?split=test&kind=${kind}&per=1&page=${1 + Math.floor(Math.random() * 20)}`);
+      if (!j.rows[0]) j = await api(`/api/images?split=test&per=1&page=1`);       // CSDL nhỏ: trang ngẫu nhiên có thể rỗng
+      if (j.rows[0]) { await setDbInput(j.rows[0]); runSeg(); } else toast("Cơ sở dữ liệu chưa có ảnh kiểm tra nào.", "err");
     } catch (e) { toast(e.message, "err"); }
   }
   $("#quickDemo").addEventListener("click", quickDemo);
@@ -441,6 +450,14 @@
     return `<div class="ood-warn ${o.level}" role="alert">${icon("help")}<div><b>${OOD_T[o.level]}</b><p>${esc(o.message)}</p><small>${why}</small></div></div>`;
   }
   const oodLine = (o) => !o ? "" : o.level === "in" ? ` · ảnh giống dữ liệu đã học (phân vị ${F(o.percentile, 0)})` : o.level === "unknown" && o.reason === "no_reference" ? " · chưa có thống kê ảnh lạ cho mô hình này" : "";
+  async function oodMap(r) {
+    const el = $("#oodMap"); if (!el) return;
+    const m = await getMap(r.model), OM = await need("OodMap3D", "oodmap3d-ready");
+    if (!m || S.res !== r || !el.isConnected) { if (!m) $("#oodMapBox").hidden = true; return; }
+    const cur = { ...r.ood.map, score: r.ood.score, level: r.ood.level };
+    OM.mount(el, m, cur);
+    $("#oodLegend").innerHTML = OM.legend(m, cur);
+  }
   function renderResult(r) {
     const m = r.metrics, c = r.confidence || { level: m.detected ? "high" : "none" }, hasGt = m.dice !== undefined, mm = m.area_mm2 !== undefined, L = c.loc;
     const lv = LV[c.level] || LV.none;
@@ -462,10 +479,12 @@
     const leak = /-STU$/.test(r.model) && /^stu_/.test(r.label || "");
     if (hasGt && leak) h += `<div class="note warn-note">Ảnh này thuộc 42 ảnh thật mà <b>${esc(r.model)}</b> đã học, nên Dice dưới đây cao hơn thực tế. Độ chính xác khách quan của mô hình là Dice kiểm định chéo ≈ ${F((S.models.find((m) => m.id === r.model) || {}).val_dice, 3)} (trang Kết quả thực nghiệm).</div>`;
     if (hasGt) h += `<div class="sec-t">Đối chiếu mặt nạ chuẩn</div><div class="res-top"><div id="gauge"></div><div class="status"><span class="chip ${m.dice >= 0.8 ? "ok" : m.dice >= 0.5 ? "warn" : "bad"}">${m.dice >= 0.8 ? "Trùng khớp tốt" : m.dice >= 0.5 ? "Trùng khớp một phần" : "Sai lệch lớn"}</span><p>IoU ${F(m.iou, 3)} · HD95 ${m.hd95_px === null ? "–" : F(m.hd95_px, 1) + " px"}</p><p>Precision ${F(m.precision, 3)} · Recall ${F(m.recall, 3)}</p></div></div>`;
+    if (r.ood && r.ood.map) h += `<div class="sec-t">Bản đồ ảnh lạ 3D</div><div id="oodMapBox" class="om-box"><div class="om-stage" id="oodMap" aria-label="Bản đồ ảnh lạ 3D"></div><div class="om-legend" id="oodLegend"></div><p class="note-s">Khoảng cách từ tâm là điểm khác lạ: điểm vàng nằm trong mặt cầu đỏ là ảnh giống dữ liệu mô hình đã học. <b>Chỉ khoảng cách tới tâm có ý nghĩa</b>; hướng chỉ để các nhóm ảnh tách nhau.</p></div>`;
     h += `<div class="res-foot">${icon("clock")}Suy luận ${F(r.inference_ms, 0)} ms trên CPU · ${esc(r.model)} · ngưỡng ${F(r.threshold, 2)}${oodLine(r.ood)}</div>`;
     $("#resBox").innerHTML = h; $("#resAct").hidden = false;
     $("#runInfo").textContent = r.case_id ? `đã lưu ca #${r.case_id}` : "";
     if (hasGt) Charts.gauge($("#gauge"), m.dice, "DICE");
+    if (r.ood && r.ood.map) oodMap(r);
     requestAnimationFrame(() => requestAnimationFrame(() => $$("#resBox .bar i").forEach((i) => (i.style.width = i.dataset.w))));
   }
   const base = () => (S.input.label || "anh").replace(/[^\p{L}\p{N}_-]+/gu, "_").slice(0, 40);
@@ -872,16 +891,45 @@
   };
 
   // ================================================================== MÔ HÌNH
+  function mcardDice(m) {
+    const re = m.real_eval, row = (t, v) => `<dt>${t}</dt><dd>${v}</dd>`;
+    if (re) return row(`Dice ${esc(re.same_label)}`, `<b class="good">${F(re.same, 3)}</b>`) + (re.other != null ? row(`Dice ${esc(re.other_label)} (bệnh viện khác)`, `<b class="good">${F(re.other, 3)}</b>`) : "");
+    let h = m.eval.test != null || m.eval.ext != null ? row("Dice mô phỏng A / B", `${F(m.eval.test, 3)} / ${F(m.eval.ext, 3)}`) : "";
+    if (m.eval.busi != null || m.eval.real != null) h += row("Dice BUSI / STU", `${F(m.eval.busi, 3)} / ${F(m.eval.real, 3)}`);
+    return h;
+  }
+  // kiến trúc 3D (đặc tả 003, FR-37…FR-39)
+  async function archShow(id) {
+    const el = $("#arch3d"); if (!el) return;
+    const sel = $("#archModel"); if (sel) sel.disabled = true;
+    try {
+      const a = await getArch(id), A3 = await need("Arch3D", "arch3d-ready");
+      A3.mount(el, a);
+      $("#archLegend").innerHTML = A3.legend(a);
+      const enc = a.nodes.filter((n) => n.kind === "enc"), bott = a.nodes.find((n) => n.kind === "bott");
+      $("#archFacts").innerHTML = `<div><span>Tham số</span><b>${a.params.toLocaleString("vi-VN")}</b></div><div><span>Đầu vào</span><b>${a.size} × ${a.size}</b></div>
+        <div><span>Kênh</span><b>${enc[0].c} → ${bott.c}</b></div><div><span>Tầng đáy</span><b>${bott.h} × ${bott.w}</b></div>
+        <div class="${a.has.gate ? "" : "off"}"><span>Attention Gate</span><b>${a.has.gate ? a.nodes.filter((n) => n.kind === "gate").length + " cổng" : "không có"}</b></div>
+        <div class="${a.has.cbam ? "" : "off"}"><span>CBAM tầng đáy</span><b>${a.has.cbam ? "có" : "không có"}</b></div>
+        <div class="${a.has.deep_sup ? "" : "off"}"><span>Giám sát sâu</span><b>${a.has.deep_sup ? "3 đầu ra phụ" : "không có"}</b></div>`;
+    } catch (e) { el.innerHTML = `<div class="empty sm"><p>${esc(e.message)}</p></div>`; } finally { if (sel) sel.disabled = false; }
+  }
+
   RENDER.model = async () => {
     if (!S.models.length) await loadModels();
     if (!S.R) S.R = await api("/api/results").catch(() => null);
     const R = S.R || {};
-    $("#modelBox").innerHTML = `<div class="card"><div class="card-h"><h3>Các mô hình trong hệ thống</h3><span class="muted sm">${S.models.length} mô hình</span></div><div class="mcards">${S.models.map((m) => `<div class="mcard" style="--c:${mcol(m.id)}"><h4>${m.id} · ${esc(m.name)}</h4><p>${esc(m.desc)}</p><dl><dt>Kiến trúc</dt><dd>${m.type}</dd><dt>Tham số</dt><dd>${m.params ? m.params.toLocaleString("vi-VN") : "–"}</dd><dt>Đầu vào</dt><dd>${m.size}×${m.size}, ${m.base} kênh</dd><dt>Dice kiểm định</dt><dd>${F(m.val_dice, 3)}</dd><dt>Dice mô phỏng A / B</dt><dd>${F(m.eval.test, 3)} / ${F(m.eval.ext, 3)}</dd><dt>Dice BUSI / STU</dt><dd>${F(m.eval.busi, 3)} / ${F(m.eval.real, 3)}</dd><dt>Nguồn</dt><dd>${m.source === "builtin" ? "đồ án" : m.source === "real" ? "tinh chỉnh trên ảnh thật" : "huấn luyện web"}</dd></dl></div>`).join("")}</div></div>
+    $("#modelBox").innerHTML = `<div class="card"><div class="card-h"><h3>Các mô hình trong hệ thống</h3><span class="muted sm">${S.models.length} mô hình</span></div><div class="mcards">${S.models.map((m) => `<div class="mcard" style="--c:${mcol(m.id)}"><h4>${m.id} · ${esc(m.name)}</h4><p>${esc(m.desc)}</p><dl><dt>Kiến trúc</dt><dd>${m.type}</dd><dt>Tham số</dt><dd>${m.params ? m.params.toLocaleString("vi-VN") : "–"}</dd><dt>Đầu vào</dt><dd>${m.size}×${m.size}, ${m.base} kênh</dd><dt>Dice kiểm định</dt><dd>${F(m.val_dice, 3)}</dd>${mcardDice(m)}<dt>Nguồn</dt><dd class="wrap">${m.source === "builtin" ? "đồ án" : m.source === "real" ? "tinh chỉnh trên ảnh thật" : "huấn luyện web"}</dd></dl></div>`).join("")}</div></div>
       <div class="card"><div class="card-h"><h3>Luồng xử lý một ảnh</h3></div><div class="pipe">${["Ảnh xám", "Đệm viền giữ tỉ lệ", "Thu nhỏ, chuẩn hóa [0, 1]", "U-Net + Attention", "Sigmoid → xác suất", "Ngưỡng", "Vùng liên thông lớn nhất", "Trả về kích thước gốc", "Chỉ số & lưu CSDL"].map((s) => `<span>${s}</span>`).join(icon("arrow"))}</div></div>
-      <div class="card figw"><div class="card-h"><h3>Kiến trúc mô hình đề xuất M4</h3></div><img src="/results/figures/fig_architecture.png" alt="Kiến trúc M4"><p class="muted sm">Attention Gate trên 4 kết nối tắt, CBAM ở tầng đáy, đầu ra phụ cho giám sát sâu (chỉ dùng khi huấn luyện). Số kênh trên hình theo cấu hình 256×256; trọng số đi kèm dùng ${S.models[0] ? S.models[0].size : 96}×${S.models[0] ? S.models[0].size : 96}, ${S.models[0] ? S.models[0].base : 8} kênh cơ sở.</p></div>
+      <div class="card arch-card"><div class="card-h"><div><h3>Kiến trúc 3D</h3><p class="muted sm">Mỗi khối là một tầng thật của mô hình đã tải: mặt trước theo kích thước ảnh, chiều sâu theo số kênh.</p></div>
+        <label class="fld inline"><span>Mô hình</span><select class="sel sm" id="archModel">${S.models.filter((m) => m.source !== "trained").map((m) => `<option value="${m.id}" ${m.id === "M4" ? "selected" : ""}>${m.id} · ${esc(m.name)}</option>`).join("")}${S.models.filter((m) => m.source === "trained").map((m) => `<option value="${m.id}">${m.id} · ${esc(m.name)}</option>`).join("")}</select></label></div>
+        <div class="arch-wrap"><div class="a3-stage" id="arch3d" aria-label="Kiến trúc 3D"></div><div class="arch-side"><div class="arch-facts" id="archFacts"></div><div class="a3-legend" id="archLegend"></div>
+        <p class="note-s">Kích thước khối dùng thang logarit để tầng 96 × 96 × 8 và tầng 6 × 6 × 128 cùng nhìn thấy được; trỏ vào khối để xem số thật. Đầu ra phụ (nét đứt) chỉ dùng khi huấn luyện.</p></div></div></div>
       <div class="grid g2"><div class="card figw"><div class="card-h"><h3>Attention Gate</h3></div><img src="/results/figures/fig_attention_gate.png" alt="Attention Gate"><p class="sm">α = σ(ψ(ReLU(W<sub>x</sub>x + W<sub>g</sub>g))), x̂ = α·x: tín hiệu g từ tầng sâu quyết định vùng nào của đặc trưng kết nối tắt x được giữ lại.</p></div>
       <div class="card figw"><div class="card-h"><h3>CBAM</h3></div><img src="/results/figures/fig_cbam.png" alt="CBAM"><p class="sm">Chú ý kênh (gộp trung bình, cực đại → MLP) rồi chú ý không gian (gộp theo kênh → tích chập 7×7).</p></div></div>
       <div class="card"><div class="card-h"><h3>Cơ sở dữ liệu SQLite (data/app.db)</h3></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Bảng</th><th>Nội dung</th></tr></thead><tbody><tr><td><b>images</b></td><td>Ảnh và mặt nạ chuẩn: bộ, tập (train/val/test/ext/upload), loại tổn thương, miền thiết bị, kích thước, tỷ lệ khối u</td></tr><tr><td><b>runs</b></td><td>Các lần huấn luyện: cấu hình, trạng thái, tiến trình, lịch sử loss/Dice theo epoch, Dice kiểm định và kiểm tra, đường dẫn trọng số</td></tr><tr><td><b>evals</b></td><td>Kết quả đánh giá mỗi mô hình trên mỗi tập: Dice ± SD, IoU, Precision, Recall, HD95, tỷ lệ dương tính giả, Dice từng ảnh</td></tr><tr><td><b>cases</b></td><td>Lịch sử ca phân đoạn: ảnh, mô hình, ngưỡng, chỉ số hình thái, Dice/IoU (nếu có mặt nạ), thời gian, ảnh thu nhỏ</td></tr></tbody></table></div></div>`;
+    $("#archModel").addEventListener("change", (e) => archShow(e.target.value));
+    archShow($("#archModel").value);
   };
 
 
@@ -930,7 +978,8 @@
     const key = box.id === "anStrip" ? "an" : "ab", sp = S.srcSplit[key];
     box.innerHTML = Array(10).fill('<button class="skeleton" disabled></button>').join("");
     try {
-      const j = await api(`/api/images?split=${sp}&per=14&page=${1 + Math.floor(Math.random() * (sp === "test" ? 5 : 3))}`);
+      let j = await api(`/api/images?split=${sp}&per=14&page=${1 + Math.floor(Math.random() * (sp === "test" ? 5 : 3))}`);
+      if (!j.rows.length) j = await api(`/api/images?split=${sp}&per=14&page=1`);   // CSDL nhỏ: trang ngẫu nhiên có thể rỗng
       if (!j.rows.length && sp !== "test") { box.innerHTML = '<p class="muted sm">Chưa có ảnh này trong CSDL. STU: <code>python manage.py import-stu</code>; BUSI: giải nén vào <code>data/external/Dataset_BUSI_with_GT</code> rồi <code>python manage.py import-busi</code>.</p>'; return []; }
       const rows = j.rows.filter((r) => r.kind !== "normal").slice(0, 10);
       rows.forEach((r) => { if (r.kind === "unknown") r.kind = "real"; });
@@ -986,6 +1035,23 @@
     } catch (e) { toast(e.message, "err"); } finally { busy(b, false); $("#anBody").classList.remove("dim"); }
   }
 
+  async function an3d(d) {
+    const el = $("#an3d"); if (!el) return;
+    try {
+      const a = await getArch(d.model), A3 = await need("Arch3D", "arch3d-ready");
+      if (S.an.res !== d || !el.isConnected) return;
+      const ctl = A3.mount(el, a, { autoRotate: false }), tex = { input: d.image };
+      d.enc.forEach((e, i) => (tex["enc" + i] = e.img));
+      d.gates.forEach((g) => (tex["gate" + (g.level - 1)] = g.img));
+      if (d.bott) { tex.bott = d.bott.before; if (d.cbam) tex.cbam = d.bott.after; }
+      const main = d.heads.find((x) => x.main) || d.heads[d.heads.length - 1];
+      tex.head = main.overlay;
+      d.heads.filter((x) => !x.main).forEach((x, k) => (tex["aux" + (3 - k)] = x.overlay));
+      ctl.setTextures(tex);
+      $("#anLegend").innerHTML = A3.legend(a);
+    } catch (e) { el.innerHTML = `<div class="empty sm"><p>${esc(e.message)}</p></div>`; }
+  }
+
   function chanChart(box, vals) {
     const v = [...vals].sort((a, b) => b - a), W = Math.max(320, box.clientWidth || 520), H = 150, m = { l: 34, r: 10, t: 10, b: 26 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b, bw = pw / v.length, y = (t) => m.t + ph * (1 - t);
@@ -1012,6 +1078,9 @@
       <div class="${gMax ? "" : "off"}"><span>Attention Gate</span><b>${gMax && gMax.focus !== undefined ? "×" + F(gMax.focus, 1) + " vào khối u" : gMax ? "4 cổng" : "không có"}</b><small>${gMax && gMax.focus !== undefined ? `mạnh nhất ở tầng ${gMax.level} (${gMax.res})` : "lọc kết nối tắt"}</small></div>
       <div class="${hd.length > 1 ? "" : "off"}"><span>Giám sát sâu</span><b>${hd.length > 1 && hd[0].dice != null ? `${F(hd[0].dice, 2)} → ${F(hd[hd.length - 1].dice, 2)}` : hd.length > 1 ? `${hd.length} đầu ra` : "không có"}</b><small>${hd.length > 1 ? "Dice từ 12×12 đến 96×96" : "chỉ một đầu ra"}</small></div>
     </div>`;
+    // 0. ảnh đi qua mô hình trong 3D (đặc tả 003, FR-40)
+    h += `<section class="card an-3d"><div class="card-h"><div><h3>Ảnh này đi qua ${esc(d.model)} – xem 3D</h3><p class="muted sm">Bản đồ đặc trưng và bản đồ cổng chú ý của chính ảnh này được dán lên mặt trước của từng khối, theo đúng đường đi trong mô hình.</p></div></div>
+      <div class="a3-stage an" id="an3d" aria-label="Kiến trúc 3D có bản đồ đặc trưng"></div><div class="a3-legend" id="anLegend"></div></section>`;
     // 1. mã hóa
     h += `<section class="card an-sec">${head(1, "enc", "Mô hình nhìn thấy gì ở từng tầng?", "Càng xuống sâu, ảnh càng nhỏ nhưng mô hình càng “hiểu” rộng hơn: tầng đầu bắt kết cấu nhiễu đốm, tầng cuối đã khoanh được vùng khối u. Màu nóng là nơi mô hình phản ứng mạnh.", `Ảnh ${esc(d.input_res)} qua 4 khối tích chập (Conv–BN–ReLU ×2), mỗi khối max-pool giảm một nửa kích thước và tăng gấp đôi số kênh. Bản đồ là trung bình |x| theo kênh, chuẩn hóa về 0–1.`)}
       <div class="tiles t4">${d.enc.map((e) => tile(e.img, `Tầng ${e.level}`, `${e.res} · ${e.ch} kênh`)).join("")}</div></section>`;
@@ -1045,6 +1114,7 @@
       <div><div class="kpis small">${m.dice !== undefined ? kpi("Dice", F(m.dice, 3)) + kpi("IoU", F(m.iou, 3)) + kpi("HD95", F(m.hd95_px, 1) + " px") : ""}${kpi("Diện tích", F(m.area_ratio, 1) + "%")}${kpi("Độ tròn", F(m.circularity, 2))}${kpi("Độ đặc", F(m.solidity, 2))}</div>
       <div class="row gap" style="margin-top:14px"><button class="btn" id="anToAbl">${icon("toggle")}Thử ablation trên ảnh này</button><button class="btn" id="anCmp">${icon("layers")}Xem cùng ảnh với ${d.model === "M4" ? "M1 (U-Net)" : "M4"}</button></div></div></div></section>`;
     $("#anBody").innerHTML = h;
+    an3d(d);
     if (d.cbam) chanChart($("#anChan"), d.cbam.channel);
     if (d.gates.length && d.gates[0].focus !== undefined) Charts.dot($("#anGate"), { categories: d.gates.map((g) => `AG tầng ${g.level} · ${g.res}`), series: [{ name: "Trong khối u", values: d.gates.map((g) => g.inside), color: Charts.color(0) }, { name: "Nền", values: d.gates.map((g) => g.outside), color: Charts.color(7) }], xMin: 0, xMax: 1, ml: 130, valueLabel: false, dotLabels: true, dec: 2, rowH: 40, xTitle: "α trung bình" });
     if (d.gt && d.heads.length > 1) { const ds = d.heads.map((x) => x.dice), lo = Math.max(0, Math.floor((Math.min(...ds) - 0.02) * 50) / 50), hi = Math.min(1, Math.ceil((Math.max(...ds) + 0.01) * 50) / 50); Charts.dot($("#anHeads"), { categories: d.heads.map((x) => `${x.name} · ${x.res}`), series: [{ name: "Dice", values: ds, colors: d.heads.map((x) => (x.main ? Charts.color(0) : Charts.color(7))) }], xMin: lo, xMax: hi, ml: 150, rowH: 34, xTitle: "Dice so với mặt nạ chuẩn", legend: false }); }

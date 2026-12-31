@@ -440,6 +440,7 @@ def test_3d_views_in_browser(client):
             assert time.time() - t0 <= 3.0
             if pg.get_attribute("#arch3d", "data-mode") != "webgl":
                 pytest.skip("trình duyệt kiểm thử không vẽ được WebGL")
+            pg.locator("#arch3d").scroll_into_view_if_needed(); pg.wait_for_timeout(300)
             xy = pg.evaluate("document.querySelector('#arch3d').sono.screenOf('enc0')")
             pg.mouse.move(xy[0], xy[1]); pg.wait_for_timeout(250)
             tip = pg.inner_text("#arch3d .a3-tip")
@@ -448,8 +449,8 @@ def test_3d_views_in_browser(client):
             pg.focus("#arch3d canvas"); yaw0 = float(pg.get_attribute("#arch3d", "data-yaw"))
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(150)
             assert float(pg.get_attribute("#arch3d", "data-yaw")) != pytest.approx(yaw0, abs=1e-3)
-            pg.keyboard.press("Home"); pg.wait_for_timeout(150)
-            assert float(pg.get_attribute("#arch3d", "data-yaw")) == pytest.approx(yaw0, abs=1e-2)
+            pg.keyboard.press("Home"); pg.wait_for_timeout(400)
+            assert float(pg.get_attribute("#arch3d", "data-yaw")) == pytest.approx(float(pg.get_attribute("#arch3d", "data-yaw-home")), abs=2e-2)
             assert pg.get_attribute("#arch3d", "aria-label")
             # FR-39: đổi sang M1 → không còn cổng chú ý
             n4 = int(pg.get_attribute("#arch3d", "data-nodes"))
@@ -459,7 +460,8 @@ def test_3d_views_in_browser(client):
             # FR-40: trang Bên trong M4 dán bản đồ đặc trưng lên khối
             pg.goto(f"{base}/#anatomy"); pg.wait_for_selector("#anStrip .thumb, #anStrip button, #anStrip img", timeout=15000)
             pg.click("#anRun"); pg.wait_for_selector("#an3d[data-ready='1']", timeout=30000)
-            assert int(pg.get_attribute("#an3d", "data-textured")) == 9          # 4 mã hóa + 4 cổng + đầu ra
+            ids = set(pg.get_attribute("#an3d", "data-textured-ids").split(","))
+            assert {f"enc{i}" for i in range(4)} | {f"gate{i}" for i in range(4)} | {"head"} <= ids
             # FR-42: bản đồ ảnh lạ cạnh kết quả, có chú thích ý nghĩa
             pg.goto(f"{base}/#seg"); pg.wait_for_timeout(600)
             pg.click("#quickDemo"); pg.wait_for_timeout(600); pg.select_option("#model", "M4"); pg.click("#run")

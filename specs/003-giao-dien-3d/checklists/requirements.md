@@ -26,7 +26,7 @@
 
 ## Sẵn sàng của tính năng
 
-- [ ] CHK013 Mọi yêu cầu chức năng có ca kiểm thử tương ứng (xem specs/traceability.md)
+- [x] CHK013 Mọi yêu cầu chức năng có ca kiểm thử tương ứng (xem specs/traceability.md)
 - [x] CHK014 Câu chuyện người dùng bao phủ ba khung 3D và phần sửa giao diện
-- [ ] CHK015 Tính năng đạt các tiêu chí thành công (kiểm bằng tests/test_viz3d.py)
-- [ ] CHK016 Không còn chi tiết cài đặt rò vào đặc tả (spec_check không cảnh báo)
+- [x] CHK015 Tính năng đạt các tiêu chí thành công (kiểm bằng tests/test_viz3d.py)
+- [x] CHK016 Không còn chi tiết cài đặt rò vào đặc tả (spec_check không cảnh báo)

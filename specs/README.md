@@ -12,9 +12,12 @@ specs/
 ├── audit-2026-12-19.md           rà soát quy trình: 12 lỗ hổng + 2 lỗi do CI bắt, cách sửa
 ├── 001-sonoseg-core/             đặc tả nền: FR-01 … FR-30, NFR-01 … NFR-11 của SRS viết lại theo EARS
 │   ├── spec.md  plan.md (đặc tả ngược)  checklists/requirements.md
-└── 002-ood-warning/              tính năng đầu tiên làm trọn quy trình
+├── 002-ood-warning/              tính năng đầu tiên làm trọn quy trình
+│   ├── spec.md  research.md  plan.md  data-model.md  checklists/requirements.md
+│   ├── contracts/segment-ood.md  quickstart.md  tasks.md
+└── 003-giao-dien-3d/             mô hình 3D và hoàn thiện giao diện (nhánh riêng 003-giao-dien-3d)
     ├── spec.md  research.md  plan.md  data-model.md  checklists/requirements.md
-    ├── contracts/segment-ood.md  quickstart.md  tasks.md
+    ├── contracts/api-3d.md  quickstart.md  tasks.md
 tools/spec_check.py               bước analyze: đối chiếu đặc tả, kiểm thử, nhiệm vụ, checklist
 .github/workflows/sdd.yml         cổng tự động: spec_check + kiểm thử trên Ubuntu và Windows
 ```

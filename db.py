@@ -86,7 +86,11 @@ def init():
     have = {r["name"] for r in c.execute("PRAGMA table_info(images)").fetchall()}
     for col, typ in NEW_IMAGE_COLS.items():               # nâng cấp CSDL cũ mà không mất dữ liệu
         if col not in have:
-            c.execute(f"ALTER TABLE images ADD COLUMN {col} {typ}")
+            try:
+                c.execute(f"ALTER TABLE images ADD COLUMN {col} {typ}")
+            except sqlite3.OperationalError as e:         # phiên khác vừa thêm cột này (hai phiên mở cùng lúc)
+                if "duplicate column" not in str(e).lower():
+                    raise
     c.execute("CREATE INDEX IF NOT EXISTS ix_images_patient ON images(dataset, patient)")
     c.commit()
 

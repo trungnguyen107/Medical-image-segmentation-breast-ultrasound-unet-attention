@@ -126,7 +126,9 @@ def test_locate_noise_outside_and_ultrasound_inside():
     us = D.make_sample(97000, domain="A")[0]
     Fn, Fu = ood.extract("M4", [noise, us])
     ln, lu = viz3d.locate("M4", Fn), viz3d.locate("M4", Fu)
-    assert np.linalg.norm(ln["pos"]) > 1 and ln["edge"]
+    assert np.linalg.norm(ln["pos"]) > 1
+    far = viz3d.locate("M4", Fu + 50.0)                            # đặc trưng rất xa → chặn ở rìa, có cờ "vượt rìa"
+    assert far["edge"] and np.linalg.norm(far["pos"]) == pytest.approx(viz3d.R_MAX, abs=1e-3)
     assert np.linalg.norm(lu["pos"]) <= 1 and not lu["edge"]
     assert viz3d.locate("M4-STU", Fu) is None                     # chưa có thống kê → không có bản đồ
 

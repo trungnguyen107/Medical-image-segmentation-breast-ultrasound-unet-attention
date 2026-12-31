@@ -28,6 +28,7 @@ import real_data as RD
 import metrics as MT
 import models as M
 import ood
+import viz3d
 import trainer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -56,6 +57,36 @@ def _eff():
     return {e["key"]: e for e in json.load(open(p, encoding="utf8")).get("efficiency", [])} if os.path.exists(p) else {}
 
 
+def _jload(name):
+    p = os.path.join(RESULTS, name)
+    try:
+        return json.load(open(p, encoding="utf8")) if os.path.exists(p) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def real_eval(model_id):
+    """Dice đã đo trên ảnh thật của mô hình ảnh thật, đọc từ tệp kết quả tái lập được (FR-44); không có → None."""
+    rr = lambda v: round(float(v), 4) if v is not None else None
+    if model_id == "M4-MIX":
+        j = _jload("web_model_eval.json")
+        t = (j or {}).get("test", {})
+        if "busbra+breast" in t:
+            return dict(same=rr(t["busbra+breast"]["dice"]), same_label="BUS-BRA + BrEaST (tập kiểm tra)",
+                        other=rr(t.get("stu", {}).get("dice")), other_label="STU", source="results/web_model_eval.json")
+    if model_id == "M4-BUSI":
+        s_ = ((_jload("busi_results.json") or {}).get("summary") or {}).get("M4-R")
+        if s_:
+            return dict(same=rr(s_["test_dice"]), same_label="BUSI (tập kiểm tra)", other=rr(s_.get("stu_dice")),
+                        other_label="STU", source="results/busi_results.json")
+    if model_id == "M4-STU":
+        c = ((_jload("real_results.json") or {}).get("cv") or {}).get("M4-R")
+        if c:
+            return dict(same=rr(c["mean"]), same_label="STU (kiểm định chéo 5 phần)", other=None, other_label=None,
+                        source="results/real_results.json")
+    return None
+
+
 def list_models():
     eff, evals, out = _eff(), {}, []
     for e in db.q(f"SELECT model_id, split, dice FROM evals WHERE {ABL_SQL}"):
@@ -67,7 +98,7 @@ def list_models():
         m, ck = trainer.load_model(k)
         out.append(dict(id=k, name=M.NAMES.get(ck["model"], k), type=ck["model"], source="builtin", size=ck["size"], base=ck["base"],
                         params=M.count_params(m), val_dice=round(float(ck["val_dice"]), 4), has_attention=bool(m.attention_gates()),
-                        gflops=round(eff[k]["gflops"], 3) if k in eff else None, desc=DESC.get(k, ""), eval=evals.get(k, {})))
+                        gflops=round(eff[k]["gflops"], 3) if k in eff else None, desc=DESC.get(k, ""), eval=evals.get(k, {}), real_eval=None))
     real_w = [sorted(glob.glob(os.path.join(ROOT, "weights", "real", f"*-{t}.pt"))) for t in ("MIX", "BUSI", "STU")]
     for f in sum(real_w, []):
         k = os.path.basename(f)[:-3]
@@ -82,13 +113,14 @@ def list_models():
         label = {"MIX": "3 bộ ảnh thật", "BUSI": "BUSI", "STU": "ảnh thật STU"}[kind]
         out.append(dict(id=k, name=f"{M.NAMES.get(ck['model'], ck['model'])} · {label}", type=ck["model"],
                         source="real", size=ck["size"], base=ck["base"], params=M.count_params(m), val_dice=r(ck.get("val_dice"), 4),
-                        has_attention=bool(m.attention_gates()), gflops=None, desc=desc, eval=evals.get(k, {})))
+                        has_attention=bool(m.attention_gates()), gflops=None, desc=desc, eval=evals.get(k, {}),
+                        real_eval=real_eval(k)))
     for row in db.q("SELECT * FROM runs WHERE status IN ('done','stopped') AND weights IS NOT NULL ORDER BY id"):
         if not os.path.exists(os.path.join(ROOT, row["weights"])):
             continue
         out.append(dict(id=f"R{row['id']}", name=row["name"] or f"Lần huấn luyện #{row['id']}", type=row["model_type"], source="trained",
                         size=row["size"], base=row["base"], params=row["params"], val_dice=row["best_val_dice"], gflops=None,
-                        has_attention=row["model_type"] in ("M2", "M4", "A4"), eval=evals.get(f"R{row['id']}", {}),
+                        has_attention=row["model_type"] in ("M2", "M4", "A4"), eval=evals.get(f"R{row['id']}", {}), real_eval=None,
                         desc=f"Huấn luyện trên web: {row['model_type']}, {row['epochs']} epoch, {row['n_train']} ảnh, {row['size']}×{row['size']}."))
     return out
 
@@ -358,7 +390,9 @@ def api_segment():
     fo = {}
     prob, mask, maps, ms = infer(mid, img, thr, post, feat_out=fo)
     t0 = time.perf_counter()
-    od = ood.assess(mid, fo.get("feat"), img, getattr(g, "color_frac", 0.0)); od["ms"] = round((time.perf_counter() - t0) * 1000, 2)
+    od = ood.assess(mid, fo.get("feat"), img, getattr(g, "color_frac", 0.0))
+    od["map"] = viz3d.locate(mid, fo.get("feat")) if od.get("score") is not None else None
+    od["ms"] = round((time.perf_counter() - t0) * 1000, 2)
     met = describe(mask, gt, px_mm); met["ms"] = round(ms, 1)
     conf = assess(img, prob, mask, thr, post, px_mm)
     ov = overlay(img, mask, gt=gt)
@@ -473,6 +507,33 @@ def _norm(a):
 def _feat(t):
     """Đặc trưng [1,C,h,w] -> bản đồ năng lượng trung bình |x| theo kênh."""
     return t[0].abs().mean(0)
+
+
+@app.route("/api/arch")
+def api_arch():
+    """Mô tả kiến trúc cho khung 3D (đặc tả 003, FR-37…FR-39)."""
+    mid = request.args.get("model", "M4")
+    try:
+        m, ck = trainer.load_model(mid)
+    except (ValueError, FileNotFoundError, KeyError):
+        return jsonify(error=f"Không tìm thấy mô hình {mid}."), 404
+    key = (mid, ck.get("size"))
+    if key not in _arch_cache:
+        _arch_cache[key] = viz3d.arch(m, ck["size"])
+    return jsonify(model=mid, **_arch_cache[key])
+
+
+_arch_cache = {}
+
+
+@app.route("/api/ood_map")
+def api_ood_map():
+    """Dữ liệu bản đồ ảnh lạ 3D (đặc tả 003, FR-41, FR-42)."""
+    mid = request.args.get("model", "M4")
+    pl = viz3d.payload(mid)
+    if pl is None:
+        return jsonify(error=f"Mô hình {mid} chưa có dữ liệu bản đồ ảnh lạ."), 404
+    return jsonify(pl)
 
 
 @app.route("/api/anatomy", methods=["POST"])

@@ -180,7 +180,7 @@
           <div class="card">
             <div class="card-h"><h3>Ảnh đầu vào</h3></div>
             <div class="tabs-s" role="tablist" id="srcTabs">
-              <button class="on" data-src="upload">Tải lên</button><button data-src="real">Ảnh thật</button><button data-src="db">Từ CSDL</button><button data-src="sim">Mô phỏng</button>
+              <button class="on" data-src="upload">Tải lên</button><button data-src="real">Ảnh thật</button><button data-src="db" title="Chọn ảnh từ cơ sở dữ liệu">CSDL</button><button data-src="sim">Mô phỏng</button>
             </div>
             <div class="src" data-src="upload">
               <label class="drop" id="drop" tabindex="0">
@@ -223,7 +223,7 @@
             <div class="vt">
               <div class="seg-ctl" id="layerCtl" role="tablist">
                 <button data-layer="overlay" class="on">Lớp phủ</button><button data-layer="image">Gốc</button><button data-layer="mask">Mặt nạ</button>
-                <button data-layer="prob">Xác suất</button><button data-layer="unc" title="Những điểm ảnh mô hình lưỡng lự (xác suất gần 0,5)">Độ không chắc</button><button data-layer="att">Attention</button><button data-layer="split">Trước/sau</button><button data-layer="3d" title="Bề mặt 3D: độ cao là xác suất khối u">3D</button>
+                <button data-layer="prob">Xác suất</button><button data-layer="unc" title="Những điểm ảnh mô hình lưỡng lự (xác suất gần 0,5)">Không chắc</button><button data-layer="att">Attention</button><button data-layer="split">Trước/sau</button><button data-layer="3d" title="Bề mặt 3D: độ cao là xác suất khối u">3D</button>
               </div>
               <div class="vt-r">
                 <label class="mini-chk"><input type="checkbox" id="showGt" checked> Viền chuẩn</label>
@@ -234,7 +234,7 @@
               <canvas id="cv"></canvas>
               <div class="stage3d" id="stage3d" hidden></div>
               <div class="split-handle" id="splitH" hidden><span></span></div>
-              <div class="empty-stage" id="emptyStage"><svg><use href="#i-scan"/></svg><b>Chưa có ảnh</b><span>Tải ảnh, chọn từ CSDL hoặc tạo ảnh mô phỏng ở bên trái</span><button class="btn primary" id="quickDemo"><svg><use href="#i-sparkle"/></svg>Dùng ảnh mẫu</button></div>
+              <div class="empty-stage" id="emptyStage"><svg><use href="#i-scan"/></svg><b>Chưa có ảnh</b><span>Tải ảnh, chọn từ CSDL hoặc tạo ảnh mô phỏng ở mục Ảnh đầu vào</span><button class="btn primary" id="quickDemo"><svg><use href="#i-sparkle"/></svg>Dùng ảnh mẫu</button></div>
               <div class="loading" id="stageLoad" hidden><i></i></div>
             </div>
             <div class="vb">
@@ -415,5 +415,7 @@
 <script src="/static/charts.js"></script>
 <script src="/static/app.js"></script>
 <script type="module" src="/static/scan3d.js"></script>
+<script type="module" src="/static/arch3d.js"></script>
+<script type="module" src="/static/oodmap3d.js"></script>
 </body>
 </html>

@@ -146,7 +146,8 @@ Từ 12/2026 dự án theo quy trình của [GitHub Spec Kit](https://github.com
 - [`specs/001-sonoseg-core`](specs/001-sonoseg-core/spec.md): FR-01…FR-30 và NFR-01…NFR-11 của SRS viết lại theo cú pháp EARS. Lần chạy `tools/spec_check.py` đầu tiên tìm ra 4 yêu cầu chưa có kiểm thử (FR-04, FR-25, FR-27, FR-28); đã bổ sung.
 - [`specs/audit-2026-12-19.md`](specs/audit-2026-12-19.md): rà soát quy trình so với Spec Kit – 12 lỗ hổng (ca kiểm thử gắn mã nhưng không khẳng định yêu cầu, số liệu không tái lập, thiếu NFR/SC, thiếu checklist, không có cổng tự động) và 2 lỗi phần mềm do cổng tự động bắt được trên Ubuntu và Windows, cùng cách sửa.
 - [`specs/002-ood-warning`](specs/002-ood-warning/spec.md): tính năng đầu tiên làm trọn quy trình – **cảnh báo khi ảnh đầu vào khác xa dữ liệu mô hình đã học**. Lịch sử git giữ đúng thứ tự đặc tả → kế hoạch → kiểm thử đỏ → mã.
-- `python tools/spec_check.py --write` đối chiếu 54 mục (36 FR, 11 NFR, 7 SC) với 52 ca kiểm thử, nhiệm vụ và checklist, sinh [`specs/traceability.md`](specs/traceability.md). Quy trình GitHub Actions `sdd-gate` chạy bước này và toàn bộ kiểm thử trên Ubuntu và Windows ở mỗi lần đẩy mã.
+- [`specs/003-giao-dien-3d`](specs/003-giao-dien-3d/spec.md): **ba khung 3D dựng từ số liệu thật** và các sửa giao diện (xem mục dưới). Làm trên nhánh riêng `003-giao-dien-3d`; 13 ca kiểm thử được commit và chạy đỏ trước khi viết mã.
+- `python tools/spec_check.py --write` đối chiếu 70 mục (46 FR, 13 NFR, 11 SC) với 65 ca kiểm thử, nhiệm vụ và checklist, sinh [`specs/traceability.md`](specs/traceability.md). Quy trình GitHub Actions `sdd-gate` chạy bước này và toàn bộ kiểm thử trên Ubuntu và Windows ở mỗi lần đẩy mã.
 
 Kết quả cảnh báo ảnh lạ với M4-MIX (`python ood_eval.py` → `results/ood_results.json`):
 
@@ -158,6 +159,17 @@ Kết quả cảnh báo ảnh lạ với M4-MIX (`python ood_eval.py` → `resul
 | SC-04 Dice ảnh bị gắn cờ so với không bị gắn cờ | thấp hơn | 0,801 so với 0,848 |
 
 Ảnh xoay 90° (Dice 0,457) bị gắn "lạ" 94%; ảnh đảo sáng tối (Dice 0,069) bị gắn cờ 82%. Hạn chế: thống kê tham chiếu chỉ có 223 ảnh; đây là tín hiệu hỗ trợ, không thay thế việc xem ảnh.
+
+### Mô hình 3D (đặc tả 003)
+
+| Khung 3D | Ở trang | Dựng từ |
+|---|---|---|
+| Bề mặt xác suất | Tổng quan, Phân đoạn | Độ cao = xác suất khối u của ảnh đang xem |
+| Kiến trúc 3D | Mô hình & phương pháp | Kích thước và số tham số của từng tầng đọc bằng một lượt chạy thử mô hình đã tải (tổng 499.335 tham số với M4); chọn M1 để thấy cổng chú ý, CBAM và đầu ra phụ biến mất |
+| Ảnh đi qua mô hình | Bên trong M4 | Bản đồ đặc trưng, bản đồ cổng chú ý và kết quả của chính ảnh vừa chạy được dán lên các khối |
+| Bản đồ ảnh lạ | Phân đoạn (dưới kết quả) | Khoảng cách tới tâm = điểm khác lạ của đặc tả 002; hai mặt cầu là ngưỡng hơi lạ (p95) và lạ (p99). Với M4, 45/60 ảnh của thiết bị khác (miền B) nằm ngoài mặt cầu lạ, 0/60 ảnh cùng thiết bị |
+
+Dựng lại dữ liệu bản đồ: `python viz3d.py build --synthetic M1 M2 M3 M4 --real M4-MIX`; thử nghiệm chọn phép chiếu: `python viz3d.py research`. Mọi khung xoay được bằng chuột và bàn phím, đứng yên khi hệ điều hành bật giảm chuyển động, và có bản thay thế dạng bảng khi máy không vẽ được 3D.
 
 ## Chạy nhanh
 
@@ -233,9 +245,10 @@ python -m pytest -q tests                  # kiểm thử API, chỉ số, bộ 
 | `db.py`, `dataset_tools.py`, `manage.py`, `trainer.py` | CSDL SQLite, nhập dữ liệu, huấn luyện nền |
 | `real_data.py` | Nhập ảnh siêu âm thật: loại trùng, chia theo bệnh nhân, giấy phép, theo dõi tiến độ 10.000 ảnh |
 | `ood.py`, `ood_eval.py` | Cảnh báo ảnh lạ: dựng thống kê tham chiếu (`python ood.py build`), đo SC-01…SC-04, `--compare` tái lập bảng phương án |
+| `viz3d.py`, `static/arch3d.js`, `static/oodmap3d.js` | Mô hình 3D: mô tả kiến trúc từ mô hình đã tải, dữ liệu bản đồ ảnh lạ `*.oodmap.npz` |
 | `evaluate_web_model.py` | Đánh giá lại M4-MIX trên các tập kiểm tra thật có trong gói |
 | `.specify/`, `specs/`, `tools/spec_check.py` | Hiến chương, đặc tả theo Spec Kit, công cụ đối chiếu yêu cầu ↔ kiểm thử |
-| `weights/final/` | M1–M4 (huấn luyện trên ảnh mô phỏng) và tệp thống kê ảnh lạ `*.ood.npz` |
+| `weights/final/` | M1–M4 (huấn luyện trên ảnh mô phỏng), tệp thống kê ảnh lạ `*.ood.npz` và dữ liệu bản đồ 3D `*.oodmap.npz` |
 | `weights/ablation/` | 5 biến thể ablation (A3, A4, D1–D3) |
 | `weights/real/` | M4-MIX (3 bộ ảnh thật, khuyến nghị), M4-BUSI, M4-STU |
 | `data/sample/` | 420 ảnh mô phỏng kèm mặt nạ |

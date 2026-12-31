@@ -12,7 +12,7 @@ Mọi số trong tệp này in ra bằng `python viz3d.py research` (ghi `result
 
 ## Quyết định 2 – Kích thước khối trong kiến trúc 3D
 
-- **Chọn**: đọc kích thước đầu ra và số tham số của từng tầng bằng móc forward trong một lượt chạy thử trên ảnh rỗng (`viz3d.arch`). Cạnh đáy khối = 0,35 + 0,55·log₂(cạnh ảnh)/log₂(96), chiều dày = 0,12 + 0,22·log₂(số kênh).
+- **Chọn**: đọc kích thước đầu ra và số tham số của từng tầng bằng móc forward trong một lượt chạy thử trên ảnh rỗng (`viz3d.arch`). Cạnh mặt trước của khối = 0,32 + 0,6·log₂(cạnh ảnh)/7, chiều sâu = 0,05 + 0,075·log₂(số kênh) (đơn vị cảnh 3D).
 - **Lý do**: hình kiến trúc tĩnh cũ vẽ số kênh của cấu hình 256×256 (64…1024), trong khi trọng số đi kèm dùng 96×96 với 8…128 kênh. Đọc từ mô hình thì không thể lệch. Thang logarit giữ được thứ tự kích thước, và khối nhỏ nhất (6×6×128) vẫn nhìn thấy cạnh khối lớn nhất (96×96×8).
 - **Kiểm chứng**: với M4, tổng tham số 23 tầng = 499 335 = số tham số mô hình; với M1 = 486 409. Kích thước khối mã hóa khớp `models.trace` (ca `test_arch_matches_trace`).
 

@@ -44,6 +44,7 @@ Hội đồng hoặc người đọc xem bên trong M4, ablation, kết quả th
 - Ảnh nhỏ hơn 16×16: từ chối kèm thông báo.
 - Đang huấn luyện mà có yêu cầu thứ hai: từ chối, báo đang bận.
 - Mô hình M4-STU gặp ảnh STU: không tính vào đánh giá vì mô hình đã học chính các ảnh đó.
+- Hai phiên phần mềm cùng mở một CSDL mới (bấm chạy hai lần): cả hai chạy bình thường (lỗi tìm thấy ngày 2027-01-01, ca hồi quy cho NFR-08).
 
 ## Yêu cầu
 

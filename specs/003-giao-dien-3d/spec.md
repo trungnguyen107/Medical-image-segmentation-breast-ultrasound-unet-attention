@@ -1,6 +1,6 @@
 # Đặc tả tính năng: Mô hình 3D và hoàn thiện giao diện
 
-**Mã**: `003-giao-dien-3d` | **Ngày**: 2027-01-01 | **Nhánh**: `003-giao-dien-3d` | **Trạng thái**: Đang triển khai
+**Mã**: `003-giao-dien-3d` | **Ngày**: 2027-01-01 | **Nhánh**: `003-giao-dien-3d` | **Trạng thái**: Đã triển khai
 
 **Đầu vào**: "Làm các phần của dự án chỉn chu hơn, UI/UX đẹp hơn, có nhiều mô hình 3D hơn." – yêu cầu của học viên ngày 2027-01-01, cộng các lỗi giao diện thấy được khi chụp lại các trang: thẻ chọn nguồn ảnh và thanh chọn lớp hiển thị bị gãy thành hai dòng, thẻ mô hình ảnh thật để trống Dice dù đã đo, hình kiến trúc tĩnh bị chữ tràn khung.
 
